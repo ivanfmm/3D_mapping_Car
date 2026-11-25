@@ -34,6 +34,11 @@ GENE_SPECS = [
 ]
 
 
+def _fmt(x):
+    """Metrica para imprimir; None si el individuo fue invalido (cobertura baja)."""
+    return "   -   " if x is None else f"{x:7.4f}"
+
+
 def decode_individual(individual):
     """
     Convierte un cromosoma continuo en [0.0, 1.0]^12 al diccionario `params`
@@ -209,9 +214,9 @@ def run_genetic_algorithm(
                 f"[Gen {gen:02d}/{n_generations:02d}] "
                 f" Evaluados: {len(invalid_ind):02d} ({elapsed_gen:5.1f}s) | "
                 f"Mejor Fit: {best_fit:8.4f} | "
-                f"ATE: {best_info['ate_rmse']:7.4f}m | "
-                f"RPE_t: {best_info['rpe_trans_rmse']:6.4f}m | "
-                f"RPE_r: {best_info['rpe_rot_rmse']:6.4f}deg | "
+                f"ATE: {_fmt(best_info['ate_rmse'])}m | "
+                f"RPE_t: {_fmt(best_info['rpe_trans_rmse'])}m | "
+                f"RPE_r: {_fmt(best_info['rpe_rot_rmse'])}deg | "
                 f"Cov: {best_info['coverage']*100:5.1f}%"
             )
 
@@ -269,9 +274,9 @@ def run_genetic_algorithm(
     print(" OPTIMIZACION FINALIZADA ")
     print("=" * 70)
     print(f"Mejor Fitness : {hof[0].fitness.values[0]:.4f}")
-    print(f"Mejor ATE     : {hof[0].metrics['ate_rmse']:.4f} m")
-    print(f"Mejor RPE_t   : {hof[0].metrics['rpe_trans_rmse']:.4f} m")
-    print(f"Mejor RPE_r   : {hof[0].metrics['rpe_rot_rmse']:.4f} deg")
+    print(f"Mejor ATE     : {_fmt(hof[0].metrics['ate_rmse'])} m")
+    print(f"Mejor RPE_t   : {_fmt(hof[0].metrics['rpe_trans_rmse'])} m")
+    print(f"Mejor RPE_r   : {_fmt(hof[0].metrics['rpe_rot_rmse'])} deg")
     print(f"Cobertura     : {hof[0].metrics['coverage']*100:.1f}%")
     print("\nMejores Hiperparametros encontrados (guardados en best_vo_params.json):")
     for k, v in decode_individual(hof[0]).items():

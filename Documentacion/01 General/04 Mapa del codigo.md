@@ -103,3 +103,4 @@ Habla por **I2C** (dirección `0x40`) con un chip que genera 16 señales PWM de 
 > - La nube densa se compacta cada 20 frames y DBSCAN conserva todos los clústeres grandes, no solo el principal.
 > - `_deproject` usa la posición subpíxel del keypoint y el PnP prefiere puntos a menos de 5 m (`PNP_Z_MAX`).
 > - Las teclas WASD también funcionan con el foco en la ventana de vista previa.
+> - `VisualOdometry` acepta `params={...}` (ver `default_params()`) y `verbose`. El algoritmo genético (`GA/`) evalúa esta misma clase: ya no hay una copia aparte en `GA/VO.py`. Ver `GA/README.md`.

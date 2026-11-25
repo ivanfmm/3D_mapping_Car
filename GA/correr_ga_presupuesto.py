@@ -46,23 +46,24 @@ FRAMES_BENCH = 120
 MIN_GENERACIONES = 10
 
 
-# Rangos ampliados (--amplio): la primera corrida dejo varios parametros pegados
-# al limite del rango original de optimize_ga.GENE_SPECS.
+# Rangos ampliados (--amplio), mas anchos que los originales de
+# optimize_ga.GENE_SPECS y que la segunda tanda del 15-nov-2026 (esas tandas
+# optimizaron la copia vieja de la VO; con la VO unificada el optimo cambio).
 GENE_SPECS_AMPLIO = [
-    ("orb_nfeatures",     300.0,  3000.0, True),
-    ("orb_scaleFactor",   1.10,   2.00,   False),
-    ("orb_nlevels",       2.0,    10.0,   True),
-    ("orb_patchSize",     15.0,   48.0,   True),
-    ("orb_fastThreshold", 5.0,    40.0,   True),
-    ("lowe_ratio",        0.40,   0.90,   False),
-    ("disp_min",          1.0,    30.0,   False),
-    ("pnp_iterations",    100.0,  800.0,  True),
-    ("pnp_reproj_err",    0.50,   8.00,   False),
-    ("min_pnp_inliers",   8.0,    80.0,   True),
-    ("floor_band",        0.20,   0.45,   False),
-    ("floor_ransac_mm",   15.0,   80.0,   False),
+    ("orb_nfeatures",     200.0,  4000.0, True),
+    ("orb_scaleFactor",   1.05,   2.00,   False),
+    ("orb_nlevels",       1.0,    12.0,   True),
+    ("orb_patchSize",     9.0,    63.0,   True),
+    ("orb_fastThreshold", 3.0,    50.0,   True),
+    ("lowe_ratio",        0.40,   0.95,   False),
+    ("disp_min",          0.5,    40.0,   False),
+    ("pnp_iterations",    50.0,   1000.0, True),
+    ("pnp_reproj_err",    0.30,   10.00,  False),
+    ("min_pnp_inliers",   6.0,    100.0,  True),
+    ("floor_band",        0.10,   0.60,   False),
+    ("floor_ransac_mm",   5.0,    150.0,  False),
 ]
-MAX_GENERACIONES = 60
+MAX_GENERACIONES = 500   # tope de seguridad: en la practica corta el reloj
 
 
 def _evaluar_params(params):
@@ -72,6 +73,17 @@ def _evaluar_params(params):
     except Exception as e:
         return 1e6, {"ate_rmse": None, "rpe_trans_rmse": None, "rpe_rot_rmse": None,
                      "coverage": 0.0, "valid": False, "error": repr(e)}
+
+
+def nombre_cpu():
+    """platform.processor() sale vacio en Linux: se lee /proc/cpuinfo."""
+    try:
+        for linea in open('/proc/cpuinfo', encoding='utf-8'):
+            if linea.startswith('model name'):
+                return linea.split(':', 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
 
 
 def ram_libre_gb():
@@ -151,6 +163,8 @@ def main():
     ap.add_argument('--min-gens', type=int, default=MIN_GENERACIONES,
                     help='generaciones minimas antes de recortar frames')
     ap.add_argument('--amplio', action='store_true', help='usar GENE_SPECS_AMPLIO')
+    ap.add_argument('--todo-el-equipo', action='store_true',
+                    help='un worker por hilo logico (sin dejar hilos libres)')
     a = ap.parse_args()
     if a.amplio:
         og.GENE_SPECS[:] = GENE_SPECS_AMPLIO
@@ -172,7 +186,7 @@ def main():
     # ---------------- 1. Equipo ----------------
     logicos = os.cpu_count() or 4
     libre_gb, total_gb = ram_libre_gb()
-    print(f'Equipo: {platform.processor()} | {logicos} hilos | RAM {libre_gb:.1f}/{total_gb:.1f} GB libres')
+    print(f'Equipo: {nombre_cpu()} | {logicos} hilos | RAM {libre_gb:.1f}/{total_gb:.1f} GB libres')
     print(f'Datos: {n_disp} frames | limite {a.minutos:g} min (se planean {presupuesto_s/60:.1f})')
 
     # ---------------- 2. Medir una evaluacion ----------------
@@ -198,9 +212,15 @@ def main():
           f'carga {1000*t_carga_frame:.1f} ms/frame, {mb_frame:.2f} MB/frame en RAM')
 
     # ---------------- 3. Presupuesto ----------------
-    gb_worker = n_disp * mb_frame / 1024 + 0.5          # cache + interprete y librerias
-    w_cpu = max(2, int(logicos * 0.6))                   # deja libres los hilos de hyperthreading
-    w_ram = max(1, int(libre_gb * 0.7 // gb_worker))
+    # Con 'fork' (Linux/macOS) el padre carga los frames UNA vez y los workers
+    # los comparten (copy-on-write): cada worker solo suma interprete y librerias.
+    # En Windows ('spawn') cada worker carga su propia copia.
+    compartir = 'fork' in mp.get_all_start_methods()
+    gb_cache  = n_disp * mb_frame / 1024
+    gb_worker = (0.5 if compartir else gb_cache + 0.5)
+    libre_util = libre_gb - (gb_cache if compartir else 0.0)
+    w_cpu = logicos if a.todo_el_equipo else max(2, int(logicos * 0.6))  # 0.6: deja libres los hilos de HT
+    w_ram = max(1, int(libre_util * 0.7 // gb_worker))
     workers = a.workers or min(w_cpu, w_ram)
     plan, planes = planear(t_frame_par, t_carga_frame, n_disp, workers, presupuesto_s, a.min_gens)
     print(f'Workers: {workers} (CPU permite {w_cpu}, RAM permite {w_ram} a {gb_worker:.2f} GB c/u)')
@@ -233,8 +253,13 @@ def main():
     motivo_fin = f'se llego al maximo de {MAX_GENERACIONES} generaciones'
     t_gens = []
 
-    with mp.Pool(workers, initializer=og._init_worker,
-                 initargs=(str(seq_dir), str(disp_dir), str(gt_file), 0, plan['frames'])) as pool:
+    if compartir:
+        og._WORKER_CACHE = KITTIDatasetCache(seq_dir, disp_dir, gt_file, 0, plan['frames'])
+        pool_ctx = mp.get_context('fork').Pool(workers, initializer=cv2.setNumThreads, initargs=(1,))
+    else:
+        pool_ctx = mp.Pool(workers, initializer=og._init_worker,
+                           initargs=(str(seq_dir), str(disp_dir), str(gt_file), 0, plan['frames']))
+    with pool_ctx as pool:
         t_ag = time.perf_counter()
         for gen in range(MAX_GENERACIONES + 1):
             t_gen = time.perf_counter()
@@ -326,13 +351,15 @@ def main():
           f'- Fin: {motivo_fin}.',
           f'- Evaluaciones: {n_eval} ({n_fallidos} invalidas por cobertura < 50 % o error).', '']
     L += ['## Calculo del presupuesto', '',
-          f'- Equipo: {platform.processor()}, {logicos} hilos logicos, RAM libre {libre_gb:.1f} de {total_gb:.1f} GB.',
+          f'- Equipo: {nombre_cpu()}, {logicos} hilos logicos, RAM libre {libre_gb:.1f} de {total_gb:.1f} GB.',
           f'- Medicion en un solo proceso sobre {n_bench} frames: {1000*tiempos["base"]:.1f} ms/frame con los '
           f'parametros base y {1000*tiempos["pesado"]:.1f} ms/frame con el caso pesado '
           f'(3000 esquinas, 10 niveles, 500 iteraciones de PnP).',
           f'- Tiempo planeado por frame en paralelo: {1000*t_frame_par:.1f} ms '
           f'(0.35 base + 0.65 pesado, por {FACTOR_PARALELO} de perdida al usar todos los nucleos).',
-          f'- Memoria por worker: {gb_worker:.2f} GB ({mb_frame:.2f} MB por frame). '
+          f'- Frames en RAM: {gb_cache:.2f} GB ({mb_frame:.2f} MB por frame), '
+          f'{"una sola copia compartida por todos los workers (fork)" if compartir else "una copia por worker"}. '
+          f'Memoria por worker: {gb_worker:.2f} GB. '
           f'Workers: {workers} (CPU permite {w_cpu}, RAM permite {w_ram}).',
           f'- Plan elegido: {plan["frames"]} frames, poblacion {plan["pop"]}, {plan["gens"]} generaciones estimadas '
           f'(se siguen corriendo generaciones mientras quepan en el limite), '

@@ -15,6 +15,7 @@ La explicación completa está en [Documentacion/00 Inicio.md](Documentacion/00%
 | `reprocesar.py` | PC (sin GPU) | Rehace poses y nube de una sesión ya capturada, sin carrito y sin RAFT |
 | `ver_nube.py` | PC | Abre uno o varios `.ply` |
 | `camera_calibration_dualCamera.py` | PC | Captura del tablero, calibración y prueba de rectificación |
+| `GA/` | PC | Algoritmo genético que ajusta los hiperparámetros de `visual_odometry.py` en KITTI 07 (ver `GA/README.md`) |
 
 ## Instalación (PC)
 

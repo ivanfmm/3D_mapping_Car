@@ -7,9 +7,16 @@ y optimiza el grafo de poses con scipy.optimize.least_squares (TRF, jacobiano di
 faiss solo se importa si el loop closure esta prendido (USE_LOOP_CLOSURE).
 
 API publica:
-    vo     = VisualOdometry(Q, K_rect)
+    vo     = VisualOdometry(Q, K_rect)                -> parametros del carrito
+    vo     = VisualOdometry(Q, K, params={...})       -> sobrescribe hiperparametros
+                                                         (lo usa el AG en GA/)
     result = vo.update(frame, disp, frame_idx=None)  -> (R, t) o None
     poses  = vo.get_all_poses()                       -> {frame_idx: 4x4}
+
+Este es el UNICO archivo de odometria del proyecto: el algoritmo genetico
+(GA/evaluator.py) evalua esta misma clase, asi que los hiperparametros que
+encuentra son validos para el carrito (salvo los que dependen de la escala
+de la escena, ver GA/VO.py).
 
 FIXES originales preservados:
   - _deproject: squeeze defensivo para disp con dims extra (1,H,W) etc.
@@ -41,28 +48,29 @@ JUMP_MAX_ROT    = 30.0    # grados - maxima rotacion aceptable por frame
 MAX_FALLOS      = 5       # frames fallidos seguidos (salto, PnP, matches...) antes de reiniciar la referencia
 
 # ------------------------------------------------------------------
-# Hiperparametros del algoritmo genetico (GA/reporte_GA.md, 15-nov-2026).
-# Optimizados sobre KITTI 07 (1101 frames, 2 tandas): ATE 11.92 m -> 4.67 m.
-# Entre parentesis, el valor que habia antes. OJO: salen de un auto en la
-# calle; falta validarlos con una sesion del carrito (reprocesar.py).
+# Hiperparametros del algoritmo genetico (GA/resultados_20261124_213232/reporte_GA.md).
+# Optimizados sobre KITTI 07 (1101 frames) evaluando ESTA misma clase:
+# ATE 6.08 m (linea base) -> 1.46 m. Entre parentesis, el valor original del
+# carrito. OJO: salen de un auto en la calle y de una sola secuencia; falta
+# validarlos con una sesion del carrito (reprocesar.py) y otra secuencia de KITTI.
 # ------------------------------------------------------------------
 # ORB
-ORB_NFEATURES      = 1157    # (1000)
-ORB_SCALE_FACTOR   = 1.457   # (1.2)
-ORB_NLEVELS        = 5       # (6)
-ORB_PATCH_SIZE     = 32      # (19) tambien es el edgeThreshold
-ORB_FAST_THRESHOLD = 18      # (10) mas alto = menos esquinas en zonas de poca textura
+ORB_NFEATURES      = 3135    # (1000)
+ORB_SCALE_FACTOR   = 1.5344  # (1.2)
+ORB_NLEVELS        = 9       # (6)
+ORB_PATCH_SIZE     = 49      # (19) tambien es el edgeThreshold
+ORB_FAST_THRESHOLD = 36      # (10) mas alto = menos esquinas; vigilar en zonas de poca textura
 
 # Parametros de matching y PnP
-LOWE_RATIO      = 0.6149  # (0.75) ratio test de Lowe para filtrar matches ORB
-PNP_ITERATIONS  = 382     # (200)  iteraciones RANSAC de solvePnPRansac
-PNP_REPROJ_ERR  = 2.8054  # (2.0)  error de reproyeccion en pixeles
-MIN_PNP_MATCHES = 33      # (12)   matches minimos tras ratio test para intentar PnP
-MIN_PNP_INLIERS = 33      # (12)   inliers minimos para aceptar resultado de PnP
+LOWE_RATIO      = 0.5084  # (0.75) ratio test de Lowe para filtrar matches ORB
+PNP_ITERATIONS  = 356     # (200)  iteraciones RANSAC de solvePnPRansac
+PNP_REPROJ_ERR  = 1.6519  # (2.0)  error de reproyeccion en pixeles
+MIN_PNP_MATCHES = 19      # (12)   matches minimos tras ratio test para intentar PnP
+MIN_PNP_INLIERS = 19      # (12)   inliers minimos para aceptar resultado de PnP
 # Disparidad minima para confiar en la profundidad de un keypoint.
-# Con la camara del carrito (~900 px de focal, 59 mm de base) 10 px son ~5.4 m.
-VO_DISP_MIN     = 9.9935  # (2.0)
-# NO se aplico floor_ransac_mm = 22.9 del AG: depende de la escala de la escena
+# Con la camara del carrito (871 px de focal, 59.4 mm de base) 8.25 px son ~6.3 m.
+VO_DISP_MIN     = 8.253   # (2.0)
+# NO se aplico floor_ransac_mm = 18.5 del AG: depende de la escala de la escena
 # (KITTI: camara a 1.65 m del piso; carrito: unos centimetros). Se queda en 10 mm.
 # Los puntos lejanos tienen mucho error de profundidad (crece con Z^2: a 3 m ya son
 # ~17 cm por pixel de disparidad). Se dejan fuera del PnP si sobran puntos cercanos.
@@ -99,11 +107,12 @@ USE_ICP       = False
 # El carro solo puede avanzar, moverse de lado y girar (3 grados de libertad).
 # Subir/bajar, cabecear y alabear se fuerzan a cero en cada paso.
 USE_PLANAR        = True
-FLOOR_BAND        = 0.3191  # (0.35, valor del AG) franja de abajo de la imagen donde se busca el piso
+FLOOR_BAND        = 0.2289  # (0.35) valor del AG: franja de abajo de la imagen donde se busca el piso
 FLOOR_Z_MAX       = 2000.0  # mm - solo piso cercano (mas preciso)
 FLOOR_RANSAC_MM   = 10.0    # distancia maxima al plano para ser inlier
 FLOOR_MIN_RATIO   = 0.4     # fraccion minima de inliers para aceptar el plano
 FLOOR_MAX_TRIES   = 30      # frames en los que se intenta detectar el piso
+FLOOR_DISP_MIN    = 2.0     # disparidad minima de los pixeles usados para ajustar el piso
 ICP_MAX_DIST  = 100.0   # mm - distancia maxima de correspondencia
 ICP_MAX_PTS   = 4000    # puntos por nube tras submuestreo (velocidad)
 ICP_MIN_FIT   = 0.25    # fitness minimo para aceptar resultado de ICP
@@ -111,6 +120,52 @@ ICP_MAX_ITER  = 30      # iteraciones maximas de ICP
 ICP_Z_MIN     = 100.0   # mm - profundidad minima para ICP
 ICP_Z_MAX     = 8000.0  # mm - profundidad maxima para ICP
 ICP_DISP_MIN  = 2.0     # disparidad minima para incluir punto en ICP
+
+
+def default_params():
+    """
+    Hiperparametros por defecto (los del carrito) como diccionario.
+
+    Se leen de las constantes del modulo AL LLAMAR, no al importar: asi
+    reprocesar.py puede cambiar visual_odometry.USE_ICP, USE_PLANAR, etc.
+    antes de crear la VO y el cambio se respeta.
+    """
+    return {
+        # ORB
+        "orb_nfeatures":      ORB_NFEATURES,
+        "orb_scaleFactor":    ORB_SCALE_FACTOR,
+        "orb_nlevels":        ORB_NLEVELS,
+        "orb_edgeThreshold":  ORB_PATCH_SIZE,
+        "orb_patchSize":      ORB_PATCH_SIZE,
+        "orb_fastThreshold":  ORB_FAST_THRESHOLD,
+        # Matching y deproyeccion
+        "lowe_ratio":         LOWE_RATIO,
+        "disp_min":           VO_DISP_MIN,
+        # PnP RANSAC
+        "pnp_iterations":     PNP_ITERATIONS,
+        "pnp_reproj_err":     PNP_REPROJ_ERR,
+        "min_pnp_matches":    MIN_PNP_MATCHES,
+        "min_pnp_inliers":    MIN_PNP_INLIERS,
+        "pnp_z_max":          PNP_Z_MAX,
+        # Saltos y recuperacion
+        "jump_max_trans":     JUMP_MAX_TRANS,
+        "jump_max_rot":       JUMP_MAX_ROT,
+        "max_fallos":         MAX_FALLOS,
+        # Movimiento plano
+        "use_planar":         USE_PLANAR,
+        "floor_band":         FLOOR_BAND,
+        "floor_z_max":        FLOOR_Z_MAX,
+        "floor_ransac_mm":    FLOOR_RANSAC_MM,
+        "floor_min_ratio":    FLOOR_MIN_RATIO,
+        "floor_max_tries":    FLOOR_MAX_TRIES,
+        "floor_disp_min":     FLOOR_DISP_MIN,
+        # Modulos opcionales
+        "use_icp":            USE_ICP,
+        "use_loop_closure":   USE_LOOP_CLOSURE,
+        # Guardar puntos ORB de cada frame (nube sparse de reprocesar.py).
+        # El AG lo apaga para ahorrar RAM y tiempo.
+        "store_frame_points": True,
+    }
 
 
 # ==================================================================
@@ -288,25 +343,61 @@ def _optimize_pose_graph(all_poses, seq_edges, loop_edges):
 # ==================================================================
 
 class VisualOdometry:
-    def __init__(self, Q, K, inclinacion_deg=None):
+    def __init__(self, Q, K, inclinacion_deg=None, params=None, verbose=True):
         """
         Q : matriz de reproyeccion disparidad->3D (de cv2.stereoRectify)
         K : matriz intrinseca del lente izquierdo rectificado (P1[:3,:3])
         inclinacion_deg : angulo de la camara respecto al piso (+ = hacia arriba).
             Si se da, define el plano del piso para el movimiento plano.
             Si es None, se intenta detectar el piso en las primeras imagenes.
+        params : dict opcional que sobrescribe claves de default_params()
+            (el AG manda aqui cada individuo). Una clave desconocida es error.
+        verbose : imprime avisos de frames fallidos, saltos, piso, loops.
         """
         self.Q = Q
         self.K = K
+        self.verbose = verbose
 
-        # Valores del algoritmo genetico (constantes ORB_* de arriba)
+        cfg = default_params()
+        if params:
+            desconocidas = set(params) - set(cfg)
+            if desconocidas:
+                raise ValueError(f"VisualOdometry: parametros desconocidos {sorted(desconocidas)}")
+            cfg.update(params)
+        self.cfg = cfg
+
+        # Atributos rapidos para update()
+        self.lowe_ratio      = float(cfg["lowe_ratio"])
+        self.disp_min        = float(cfg["disp_min"])
+        self.pnp_iterations  = int(round(cfg["pnp_iterations"]))
+        self.pnp_reproj_err  = float(cfg["pnp_reproj_err"])
+        self.min_pnp_matches = int(round(cfg["min_pnp_matches"]))
+        self.min_pnp_inliers = int(round(cfg["min_pnp_inliers"]))
+        self.pnp_z_max       = float(cfg["pnp_z_max"])
+        self.jump_max_trans  = float(cfg["jump_max_trans"])
+        self.jump_max_rot    = float(cfg["jump_max_rot"])
+        self.max_fallos      = int(round(cfg["max_fallos"]))
+        self.use_planar      = bool(cfg["use_planar"])
+        self.floor_band      = float(cfg["floor_band"])
+        self.floor_z_max     = float(cfg["floor_z_max"])
+        self.floor_ransac_mm = float(cfg["floor_ransac_mm"])
+        self.floor_min_ratio = float(cfg["floor_min_ratio"])
+        self.floor_max_tries = int(round(cfg["floor_max_tries"]))
+        self.floor_disp_min  = float(cfg["floor_disp_min"])
+        self.use_icp         = bool(cfg["use_icp"])
+        self.use_loop_closure   = bool(cfg["use_loop_closure"])
+        self.store_frame_points = bool(cfg["store_frame_points"])
+
+        # OpenCV exige enteros y edgeThreshold >= patchSize
+        patch_sz = max(2, int(round(cfg["orb_patchSize"])))
+        edge_th  = max(patch_sz, int(round(cfg["orb_edgeThreshold"])))
         self.orb = cv2.ORB_create(
-            nfeatures    = ORB_NFEATURES,
-            scaleFactor  = ORB_SCALE_FACTOR,
-            nlevels      = ORB_NLEVELS,
-            edgeThreshold= ORB_PATCH_SIZE,
-            patchSize    = ORB_PATCH_SIZE,
-            fastThreshold= ORB_FAST_THRESHOLD,
+            nfeatures    = int(round(cfg["orb_nfeatures"])),
+            scaleFactor  = float(cfg["orb_scaleFactor"]),
+            nlevels      = int(round(cfg["orb_nlevels"])),
+            edgeThreshold= edge_th,
+            patchSize    = patch_sz,
+            fastThreshold= int(round(cfg["orb_fastThreshold"])),
         )
         # Sin crossCheck: usamos ratio test de Lowe con knnMatch (mas discriminativo)
         self.matcher = cv2.BFMatcher(cv2.NORM_HAMMING)
@@ -340,7 +431,7 @@ class VisualOdometry:
         self.A           = None
         self.floor_info  = None   # {'origen', 'inclinacion_deg', 'alabeo_deg', ...}
         self._floor_tries = 0
-        if USE_PLANAR and inclinacion_deg is not None:
+        if self.use_planar and inclinacion_deg is not None:
             # camara inclinada th hacia arriba, sin alabeo: abajo = (0, cos th, -sin th)
             th = np.radians(inclinacion_deg)
             self._set_floor(np.array([0.0, np.cos(th), -np.sin(th)]), {'origen': 'parametro'})
@@ -376,7 +467,7 @@ class VisualOdometry:
         disp = self._ensure_2d(disp)
 
         # -- Detectar el piso (solo hasta encontrarlo) ------------------
-        if USE_PLANAR and self.A is None and self._floor_tries < FLOOR_MAX_TRIES:
+        if self.use_planar and self.A is None and self._floor_tries < self.floor_max_tries:
             self._floor_tries += 1
             self._detect_floor(disp, frame_idx)
 
@@ -384,13 +475,15 @@ class VisualOdometry:
         kp, des = self.orb.detectAndCompute(gray, None)
 
         # Guardar datos del keyframe antes de cualquier retorno anticipado
-        if kp:
-            uv_kp    = np.float32([k.pt for k in kp])
-            pts3d_kp = self._deproject(uv_kp, disp)
-        else:
-            uv_kp    = np.zeros((0, 2), dtype=np.float32)
-            pts3d_kp = np.zeros((0, 3), dtype=np.float32)
-        self._kf_data[frame_idx] = {'des': des, 'pts3d': pts3d_kp, 'uv': uv_kp}
+        # (nube sparse y verificacion de loops; el AG no los necesita)
+        if self.store_frame_points or self.use_loop_closure:
+            if kp:
+                uv_kp    = np.float32([k.pt for k in kp])
+                pts3d_kp = self._deproject(uv_kp, disp)
+            else:
+                uv_kp    = np.zeros((0, 2), dtype=np.float32)
+                pts3d_kp = np.zeros((0, 3), dtype=np.float32)
+            self._kf_data[frame_idx] = {'des': des, 'pts3d': pts3d_kp, 'uv': uv_kp}
         self.all_poses[frame_idx] = self.pose.copy()
 
         # -- Primer frame (o referencia sin descriptores): solo guardamos estado --
@@ -401,7 +494,7 @@ class VisualOdometry:
             return None
 
         if des is None or len(des) < 8:
-            print(f"Frame  failed des < 8")
+            self._log(f"  [VO] frame {frame_idx} fallido: menos de 8 descriptores")
             self._fallo(gray, kp, des, disp, frame_idx)
             return None
 
@@ -409,10 +502,10 @@ class VisualOdometry:
         raw = self.matcher.knnMatch(self.prev_des, des, k=2)
         matches = [
             pair[0] for pair in raw
-            if len(pair) == 2 and pair[0].distance < LOWE_RATIO * pair[1].distance
+            if len(pair) == 2 and pair[0].distance < self.lowe_ratio * pair[1].distance
         ]
-        if len(matches) < MIN_PNP_MATCHES:
-            print(f"Frame  failed matches < MIN_PNP_MATCHES")
+        if len(matches) < self.min_pnp_matches:
+            self._log(f"  [VO] frame {frame_idx} fallido: {len(matches)} matches < {self.min_pnp_matches}")
             self._fallo(gray, kp, des, disp, frame_idx)
             return None
 
@@ -423,13 +516,13 @@ class VisualOdometry:
         # -- Proyectar puntos anteriores a 3D usando su disparidad ----
         pts3d = self._deproject(pts_prev_2d, self.prev_disp)
         valid = pts3d[:, 2] > 0
-        if valid.sum() < MIN_PNP_INLIERS:
-            print(f"Frame  failed valid.sum() < MIN_PNP_INLIERS")
+        if valid.sum() < self.min_pnp_inliers:
+            self._log(f"  [VO] frame {frame_idx} fallido: {int(valid.sum())} puntos 3D < {self.min_pnp_inliers}")
             self._fallo(gray, kp, des, disp, frame_idx)
             return None
         # Preferir puntos cercanos; si no alcanzan, usar todos como antes
-        cerca = valid & (pts3d[:, 2] < PNP_Z_MAX)
-        if cerca.sum() >= 2 * MIN_PNP_INLIERS:
+        cerca = valid & (pts3d[:, 2] < self.pnp_z_max)
+        if cerca.sum() >= 2 * self.min_pnp_inliers:
             valid = cerca
 
         pts3d       = pts3d[valid]
@@ -438,12 +531,12 @@ class VisualOdometry:
         # -- PnP RANSAC -----------------------------------------------
         success, rvec, tvec, inliers = cv2.solvePnPRansac(
             pts3d, pts_curr_2d, self.K, None,
-            iterationsCount=PNP_ITERATIONS,
-            reprojectionError=PNP_REPROJ_ERR,
+            iterationsCount=self.pnp_iterations,
+            reprojectionError=self.pnp_reproj_err,
         )
 
-        if not success or inliers is None or len(inliers) < MIN_PNP_INLIERS:
-            print(f"Frame  failed not success or no inliers or inliers < MIN_PNP_INLIERS")
+        if not success or inliers is None or len(inliers) < self.min_pnp_inliers:
+            self._log(f"  [VO] frame {frame_idx} fallido: PnP sin suficientes inliers")
             self._fallo(gray, kp, des, disp, frame_idx)
             return None
 
@@ -453,8 +546,8 @@ class VisualOdometry:
         angle_deg = float(np.degrees(np.linalg.norm(rvec.flatten())))
 
         # -- Deteccion de saltos de odometria -------------------------
-        if tvec_mag > JUMP_MAX_TRANS or angle_deg > JUMP_MAX_ROT:
-            print(f"  [VO] SALTO frame {frame_idx}: "
+        if tvec_mag > self.jump_max_trans or angle_deg > self.jump_max_rot:
+            self._log(f"  [VO] SALTO frame {frame_idx}: "
                   f"|t|={tvec_mag:.0f}mm rot={angle_deg:.1f}deg "
                   f"({self._fallos + 1} fallos seguidos)")
             self._fallo(gray, kp, des, disp, frame_idx)
@@ -466,9 +559,9 @@ class VisualOdometry:
         T = np.eye(4)
         T[:3, :3] = R
         T[:3,  3] = tvec_raw
-        if USE_ICP:
+        if self.use_icp:
             T = self._icp_refine(T, self.prev_disp, disp)
-        if USE_PLANAR and self.A is not None:
+        if self.use_planar and self.A is not None:
             # T mapea prev->curr; el movimiento de la camara es su inversa
             T = np.linalg.inv(self._to_planar(np.linalg.inv(T)))
 
@@ -484,7 +577,7 @@ class VisualOdometry:
         self._add_loop_keyframe(frame_idx, des)
 
         # -- Loop closure (cada LOOP_CHECK_EVERY frames) --------------
-        if USE_LOOP_CLOSURE and self._internal_cnt % LOOP_CHECK_EVERY == 0:
+        if self.use_loop_closure and self._internal_cnt % LOOP_CHECK_EVERY == 0:
             self._check_loop_closure(frame_idx, kp, des, disp)
 
         self._save_state(gray, kp, des, disp)
@@ -513,20 +606,20 @@ class VisualOdometry:
         Si es piso (normal casi vertical y suficientes inliers) guarda self.A.
         """
         h, w = disp.shape
-        y0 = int(h * (1 - FLOOR_BAND))
+        y0 = int(h * (1 - self.floor_band))
         d  = disp[y0::4, ::4].astype(np.float32).ravel()
         vs, us = np.mgrid[y0:h:4, 0:w:4]
         uvd1 = np.stack([us.ravel(), vs.ravel(), d, np.ones_like(d)], axis=1)
-        uvd1 = uvd1[d > 2.0]
+        uvd1 = uvd1[d > self.floor_disp_min]
         if len(uvd1) < 500:
             return False
         P = (self.Q @ uvd1.T).T
         pts = P[:, :3] / P[:, 3:4]
-        pts = pts[(pts[:, 2] > 100) & (pts[:, 2] < FLOOR_Z_MAX)]
+        pts = pts[(pts[:, 2] > 100) & (pts[:, 2] < self.floor_z_max)]
         if len(pts) < 500:
             return False
 
-        # RANSAC: el plano con mas puntos a menos de FLOOR_RANSAC_MM
+        # RANSAC: el plano con mas puntos a menos de self.floor_ransac_mm
         rng = np.random.default_rng(0)
         best = None
         for _ in range(200):
@@ -535,10 +628,10 @@ class VisualOdometry:
             if np.linalg.norm(n) < 1e-6:
                 continue
             n /= np.linalg.norm(n)
-            inl = np.abs((pts - p[0]) @ n) < FLOOR_RANSAC_MM
+            inl = np.abs((pts - p[0]) @ n) < self.floor_ransac_mm
             if best is None or inl.sum() > best.sum():
                 best = inl
-        if best is None or best.mean() < FLOOR_MIN_RATIO:
+        if best is None or best.mean() < self.floor_min_ratio:
             return False
 
         # Refinar con todos los inliers: normal = vector singular mas chico
@@ -567,7 +660,7 @@ class VisualOdometry:
         info['inclinacion_deg'] = float(np.degrees(np.arcsin(-n[2])))  # + = hacia arriba
         info['alabeo_deg']      = float(np.degrees(np.arcsin(n[0])))
         self.floor_info = info
-        print(f"  [VO] Movimiento plano ({info['origen']}): inclinacion "
+        self._log(f"  [VO] Movimiento plano ({info['origen']}): inclinacion "
               f"{info['inclinacion_deg']:+.1f} grados, alabeo {info['alabeo_deg']:+.1f} grados")
 
     def _to_planar(self, M):
@@ -624,7 +717,7 @@ class VisualOdometry:
         if T_rel is None:
             return
 
-        print(f"  [LC] Loop closure: frame {candidate_idx} <-> "
+        self._log(f"  [LC] Loop closure: frame {candidate_idx} <-> "
               f"{current_idx} ({votes} votos)")
 
         self.loop_edges.append((candidate_idx, current_idx, T_rel))
@@ -647,7 +740,7 @@ class VisualOdometry:
         raw = self.matcher.knnMatch(des_a, des_b, k=2)
         matches = [
             pair[0] for pair in raw
-            if len(pair) == 2 and pair[0].distance < LOWE_RATIO * pair[1].distance
+            if len(pair) == 2 and pair[0].distance < self.lowe_ratio * pair[1].distance
         ]
         if len(matches) < MIN_LOOP_INLIERS:
             return None
@@ -677,12 +770,12 @@ class VisualOdometry:
         T[:3,  3] = tvec.flatten()
         # PnP da a->b; el grafo usa inv(P_a) @ P_b (b->a), por eso se invierte
         M = np.linalg.inv(T)
-        if USE_PLANAR and self.A is not None:
+        if self.use_planar and self.A is not None:
             M = self._to_planar(M)
         return M
 
     def _run_pgo(self):
-        print(f"  [PGO] Optimizando {len(self.all_poses)} poses, "
+        self._log(f"  [PGO] Optimizando {len(self.all_poses)} poses, "
               f"{len(self.loop_edges)} loop(s)...")
         optimized  = _optimize_pose_graph(
             self.all_poses, self.seq_edges, self.loop_edges
@@ -691,7 +784,7 @@ class VisualOdometry:
         # Sincronizar pose acumulada con la del ultimo frame optimizado
         if self.all_poses:
             self.pose = self.all_poses[max(self.all_poses)].copy()
-        print("  [PGO] Listo")
+        self._log("  [PGO] Listo")
 
     # ------------------------------------------------------------------
     #  ICP frame a frame
@@ -760,6 +853,10 @@ class VisualOdometry:
     #  Helpers privados
     # ------------------------------------------------------------------
 
+    def _log(self, msg):
+        if self.verbose:
+            print(msg)
+
     def _save_state(self, gray, kp, des, disp):
         self.prev_frame = gray
         self.prev_kp    = kp
@@ -771,13 +868,13 @@ class VisualOdometry:
         Frame sin pose confiable. NO se vuelve la referencia: el siguiente frame
         se compara contra el ultimo frame bueno, asi el movimiento de este frame
         no se pierde.
-        Si se juntan MAX_FALLOS seguidos, el ultimo bueno ya quedo muy lejos (casi
+        Si se juntan self.max_fallos seguidos, el ultimo bueno ya quedo muy lejos (casi
         no comparten esquinas) y se reinicia la referencia aqui. Solo en ese caso
         se pierde el movimiento del hueco, igual que antes.
         """
         self._fallos += 1
-        if self._fallos >= MAX_FALLOS:
-            print(f"  [VO] {MAX_FALLOS} fallos seguidos: nueva referencia en frame {frame_idx}")
+        if self._fallos >= self.max_fallos:
+            self._log(f"  [VO] {self.max_fallos} fallos seguidos: nueva referencia en frame {frame_idx}")
             self._fallos = 0
             self._save_state(gray, kp, des, disp)
             self._prev_idx = frame_idx
@@ -788,7 +885,7 @@ class VisualOdometry:
 
     def _add_loop_keyframe(self, frame_idx, des):
         """Agrega las huellas al indice de loops solo si el carro se movio o giro lo suficiente."""
-        if not USE_LOOP_CLOSURE or des is None or len(des) == 0:
+        if not self.use_loop_closure or des is None or len(des) == 0:
             return
         if self._last_lc_pose is not None:
             rel = np.linalg.inv(self._last_lc_pose) @ self.pose
@@ -846,5 +943,5 @@ class VisualOdometry:
         vecs  = (self.Q @ pts_h.T).T        # (N, 4)
         w     = vecs[:, 3:4]
         pts3d = vecs[:, :3] / np.where(np.abs(w) > 1e-6, w, 1.0)
-        pts3d[ds < VO_DISP_MIN] = 0.0
+        pts3d[ds < self.disp_min] = 0.0
         return pts3d.astype(np.float32)
