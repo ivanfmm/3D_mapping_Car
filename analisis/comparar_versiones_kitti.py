@@ -143,6 +143,9 @@ if __name__ == "__main__":
     for (commit, fit, info, dt, gt, est), c in zip(res, colores):
         ax.plot(est[:, 0], est[:, 2], color=c, lw=1, label=f"{nombres[commit]} ({info['ate_rmse']:.2f} m)")
     ax.set_aspect("equal"); ax.set_xlabel("x (m)"); ax.set_ylabel("z (m)"); ax.grid(alpha=0.25)
-    ax.legend(frameon=False, fontsize=6.5, loc="center", bbox_to_anchor=(0.6, 0.27))
+    if SEQ == "07":
+        ax.legend(frameon=False, fontsize=6.5, loc="center", bbox_to_anchor=(0.6, 0.27))
+    else:   # en otras rutas la leyenda va debajo para no tapar la trayectoria
+        ax.legend(frameon=False, fontsize=6.5, loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2)
     fig.savefig(AQUI / f"fig_versiones_kitti{SUFIJO}.png", bbox_inches="tight", pad_inches=0.03)
     print("ok", AQUI / f"resultados_versiones_kitti{SUFIJO}.md")
