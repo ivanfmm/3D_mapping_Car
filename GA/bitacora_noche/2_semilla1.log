@@ -1,0 +1,24 @@
+Equipo: 12th Gen Intel(R) Core(TM) i9-12900H | 20 hilos | RAM 31.0/38.9 GB libres
+Datos: 1101 frames | limite 40 min (se planean 35.2)
+[Cache] Cargando frames 0 a 119 en RAM...
+[Cache] Listos 120 frames en memoria.
+Medido: 21.3 ms/frame (base), 50.8 ms/frame (pesado), carga 10.3 ms/frame, 1.30 MB/frame en RAM
+Workers: 20 (CPU permite 20, RAM permite 41 a 0.50 GB c/u)
+Plan: 1101 frames | poblacion 40 | hasta 13 generaciones | ~71 s por evaluacion | estimado 33.7 min
+[Cache] Cargando frames 0 a 1100 en RAM...
+[Cache] Listos 1101 frames en memoria.
+[Gen 00] evaluados 40 en  233.9s | mejor    1.7625 | ATE 1.6866 m | validos 28/40 | reloj   4.3 min
+[Gen 01] evaluados 28 en  161.1s | mejor    1.7625 | ATE 1.6866 m | validos 36/40 | reloj   6.9 min
+[Gen 02] evaluados 32 en  169.2s | mejor    1.7625 | ATE 1.6866 m | validos 40/40 | reloj   9.8 min
+[Gen 03] evaluados 28 en  156.7s | mejor    1.7619 | ATE 1.6862 m | validos 40/40 | reloj  12.4 min
+[Gen 04] evaluados 35 en  232.4s | mejor    1.6100 | ATE 1.5343 m | validos 40/40 | reloj  16.3 min
+[Gen 05] evaluados 34 en  167.8s | mejor    1.6027 | ATE 1.5277 m | validos 40/40 | reloj  19.0 min
+[Gen 06] evaluados 33 en  143.0s | mejor    1.5765 | ATE 1.5016 m | validos 40/40 | reloj  21.4 min
+[Gen 07] evaluados 31 en  132.0s | mejor    1.5765 | ATE 1.5016 m | validos 40/40 | reloj  23.6 min
+[Gen 08] evaluados 31 en  130.1s | mejor    1.5765 | ATE 1.5016 m | validos 40/40 | reloj  25.8 min
+[Gen 09] evaluados 31 en  134.7s | mejor    1.5765 | ATE 1.5016 m | validos 40/40 | reloj  28.0 min
+[Gen 10] evaluados 37 en  149.2s | mejor    1.5756 | ATE 1.5003 m | validos 40/40 | reloj  30.5 min
+[Gen 11] evaluados 34 en  139.0s | mejor    1.5756 | ATE 1.5003 m | validos 40/40 | reloj  32.9 min
+[Gen 12] evaluados 28 en  126.6s | mejor    1.5756 | ATE 1.5003 m | validos 40/40 | reloj  35.0 min
+
+Listo en 35.0 min. Reporte: /home/alex/Escritorio/7mosemestre/Evolutivo/proyecto/3D_mapping_Car/GA/resultados_20261125_220933_semilla1/reporte_GA.md

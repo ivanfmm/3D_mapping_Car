@@ -1,0 +1,26 @@
+Equipo: 12th Gen Intel(R) Core(TM) i9-12900H | 20 hilos | RAM 31.0/38.9 GB libres
+Datos: KITTI 07 (1101 = 1101 frames) | limite 40 min (se planean 35.2)
+[Cache] Cargando frames 0 a 119 en RAM...
+[Cache] Listos 120 frames en memoria.
+Medido: 20.5 ms/frame (base), 48.4 ms/frame (pesado), carga 10.4 ms/frame, 1.30 MB/frame en RAM
+Workers: 20 (CPU permite 20, RAM permite 41 a 0.50 GB c/u)
+Plan: 1101 frames | poblacion 40 | hasta 14 generaciones | ~68 s por evaluacion | estimado 34.5 min
+[Cache] Cargando frames 0 a 1100 en RAM...
+[Cache] Listos 1101 frames en memoria.
+[Gen 00] evaluados 40 en  174.4s | mejor    3.0643 | ATE 2.9732 m | validos 22/40 | reloj   3.3 min
+[Gen 01] evaluados 28 en  125.6s | mejor    3.0643 | ATE 2.9732 m | validos 34/40 | reloj   5.4 min
+[Gen 02] evaluados 32 en  182.1s | mejor    2.3852 | ATE 2.3081 m | validos 40/40 | reloj   8.4 min
+[Gen 03] evaluados 36 en  206.8s | mejor    2.0373 | ATE 1.9622 m | validos 40/40 | reloj  11.8 min
+[Gen 04] evaluados 31 en  192.5s | mejor    2.0373 | ATE 1.9622 m | validos 40/40 | reloj  15.0 min
+[Gen 05] evaluados 32 en  196.5s | mejor    1.9165 | ATE 1.8364 m | validos 40/40 | reloj  18.3 min
+[Gen 06] evaluados 29 en  154.0s | mejor    1.8453 | ATE 1.7676 m | validos 40/40 | reloj  20.9 min
+[Gen 07] evaluados 33 en  146.0s | mejor    1.7481 | ATE 1.6692 m | validos 40/40 | reloj  23.3 min
+[Gen 08] evaluados 27 en  110.1s | mejor    1.7481 | ATE 1.6692 m | validos 40/40 | reloj  25.2 min
+[Gen 09] evaluados 32 en  124.6s | mejor    1.6983 | ATE 1.6463 m | validos 40/40 | reloj  27.2 min
+[Gen 10] evaluados 33 en  111.1s | mejor    1.6934 | ATE 1.6423 m | validos 40/40 | reloj  29.1 min
+[Gen 11] evaluados 32 en  100.4s | mejor    1.6934 | ATE 1.6423 m | validos 39/40 | reloj  30.8 min
+[Gen 12] evaluados 28 en   91.0s | mejor    1.6934 | ATE 1.6423 m | validos 40/40 | reloj  32.3 min
+[Gen 13] evaluados 33 en  100.2s | mejor    1.6934 | ATE 1.6423 m | validos 40/40 | reloj  33.9 min
+[Gen 14] evaluados 28 en   89.3s | mejor    1.6701 | ATE 1.6166 m | validos 40/40 | reloj  35.4 min
+
+Listo en 35.4 min. Reporte: /home/alex/Escritorio/7mosemestre/Evolutivo/proyecto/3D_mapping_Car/GA/resultados_20261125_235406_semilla4/reporte_GA.md

@@ -1,0 +1,24 @@
+Equipo: 12th Gen Intel(R) Core(TM) i9-12900H | 20 hilos | RAM 30.0/38.9 GB libres
+Datos: KITTI 07 (1101 = 1101 frames) | limite 40 min (se planean 35.2)
+[Cache] Cargando frames 0 a 119 en RAM...
+[Cache] Listos 120 frames en memoria.
+Medido: 20.9 ms/frame (base), 50.7 ms/frame (pesado), carga 11.3 ms/frame, 1.30 MB/frame en RAM
+Workers: 20 (CPU permite 20, RAM permite 40 a 0.50 GB c/u)
+Plan: 1101 frames | poblacion 40 | hasta 13 generaciones | ~71 s por evaluacion | estimado 33.6 min
+[Cache] Cargando frames 0 a 1100 en RAM...
+[Cache] Listos 1101 frames en memoria.
+[Gen 00] evaluados 40 en  180.2s | mejor    2.3562 | ATE 2.2940 m | validos 22/40 | reloj   3.4 min
+[Gen 01] evaluados 31 en  179.4s | mejor    1.6870 | ATE 1.6382 m | validos 39/40 | reloj   6.4 min
+[Gen 02] evaluados 34 en  217.0s | mejor    1.6870 | ATE 1.6382 m | validos 38/40 | reloj  10.0 min
+[Gen 03] evaluados 31 en  241.2s | mejor    1.5984 | ATE 1.5481 m | validos 40/40 | reloj  14.0 min
+[Gen 04] evaluados 34 en  234.1s | mejor    1.5689 | ATE 1.5189 m | validos 40/40 | reloj  17.9 min
+[Gen 05] evaluados 27 en  119.3s | mejor    1.5398 | ATE 1.4898 m | validos 40/40 | reloj  19.9 min
+[Gen 06] evaluados 30 en  133.5s | mejor    1.5398 | ATE 1.4898 m | validos 40/40 | reloj  22.1 min
+[Gen 07] evaluados 36 en  139.7s | mejor    1.5359 | ATE 1.4832 m | validos 40/40 | reloj  24.5 min
+[Gen 08] evaluados 30 en  120.4s | mejor    1.5156 | ATE 1.4649 m | validos 40/40 | reloj  26.5 min
+[Gen 09] evaluados 29 en  119.2s | mejor    1.4917 | ATE 1.4417 m | validos 40/40 | reloj  28.4 min
+[Gen 10] evaluados 33 en  118.8s | mejor    1.4698 | ATE 1.4201 m | validos 40/40 | reloj  30.4 min
+[Gen 11] evaluados 36 en  126.4s | mejor    1.4698 | ATE 1.4201 m | validos 40/40 | reloj  32.5 min
+[Gen 12] evaluados 32 en  119.5s | mejor    1.4698 | ATE 1.4201 m | validos 40/40 | reloj  34.5 min
+
+Listo en 34.5 min. Reporte: /home/alex/Escritorio/7mosemestre/Evolutivo/proyecto/3D_mapping_Car/GA/resultados_20261125_224431_semilla2/reporte_GA.md

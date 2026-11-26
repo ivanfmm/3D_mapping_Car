@@ -1,0 +1,39 @@
+{
+    "generation": 14,
+    "best_fitness": 1.6700758945193348,
+    "metrics": {
+        "ate_rmse": 1.616626896962322,
+        "rpe_trans_rmse": 0.03357886997376491,
+        "rpe_rot_rmse": 0.19870127583247899,
+        "coverage": 1.0,
+        "valid": true
+    },
+    "best_params": {
+        "orb_nfeatures": 3032,
+        "orb_scaleFactor": 1.6426,
+        "orb_nlevels": 11,
+        "orb_edgeThreshold": 58,
+        "orb_patchSize": 58,
+        "orb_fastThreshold": 36,
+        "lowe_ratio": 0.5053,
+        "disp_min": 4.3409,
+        "pnp_iterations": 80,
+        "pnp_reproj_err": 3.3399,
+        "min_pnp_matches": 10,
+        "min_pnp_inliers": 10,
+        "floor_band": 0.3087,
+        "floor_ransac_mm": 146.3682,
+        "jump_max_trans": 2500.0,
+        "jump_max_rot": 20.0,
+        "floor_z_max": 15000.0,
+        "pnp_z_max": Infinity,
+        "max_fallos": 5,
+        "use_planar": true,
+        "floor_min_ratio": 0.4,
+        "floor_max_tries": 30,
+        "floor_disp_min": 2.0,
+        "use_icp": false,
+        "use_loop_closure": false,
+        "store_frame_points": false
+    }
+}
