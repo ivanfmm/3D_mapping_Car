@@ -67,9 +67,26 @@ GENE_SPECS_AMPLIO = [
 MAX_GENERACIONES = 500   # tope de seguridad: en la practica corta el reloj
 
 
+def evaluar_varias(params, caches):
+    """Aptitud con varias secuencias: promedio de la aptitud de cada una.
+    Si el individuo es invalido en cualquiera (cobertura < 50 % o error), es invalido."""
+    fits, infos = [], []
+    for c in caches:
+        f, i = evaluate_vo_params(params, c)
+        if not i.get("valid"):
+            return 1e6, dict(i, por_secuencia=None)
+        fits.append(f); infos.append(i)
+    prom = lambda k: float(np.mean([i[k] for i in infos]))
+    return float(np.mean(fits)), {"ate_rmse": prom("ate_rmse"), "rpe_trans_rmse": prom("rpe_trans_rmse"),
+                                  "rpe_rot_rmse": prom("rpe_rot_rmse"), "coverage": prom("coverage"), "valid": True,
+                                  "por_secuencia": [dict(fitness=f, ate=i["ate_rmse"]) for f, i in zip(fits, infos)]}
+
+
 def _evaluar_params(params):
     """Worker: recibe el diccionario ya decodificado (el rango lo decide el proceso padre)."""
     try:
+        if isinstance(og._WORKER_CACHE, list):
+            return evaluar_varias(params, og._WORKER_CACHE)
         return evaluate_vo_params(params, og._WORKER_CACHE)
     except Exception as e:
         return 1e6, {"ate_rmse": None, "rpe_trans_rmse": None, "rpe_rot_rmse": None,
@@ -99,8 +116,15 @@ def ram_libre_gb():
             m.dwLength = ctypes.sizeof(MS)
             ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
             return m.ullAvailPhys / 2**30, m.ullTotalPhys / 2**30
-        pag = os.sysconf('SC_PAGE_SIZE')
-        return os.sysconf('SC_AVPHYS_PAGES') * pag / 2**30, os.sysconf('SC_PHYS_PAGES') * pag / 2**30
+        # Linux: MemAvailable (incluye la cache de disco que el kernel libera si hace falta).
+        # SC_AVPHYS_PAGES solo cuenta la RAM libre y, con la cache llena tras leer los datos
+        # de KITTI, limitaba el AG a 8 procesos teniendo 28 GB disponibles.
+        info = {}
+        with open('/proc/meminfo') as f:
+            for linea in f:
+                k, v = linea.split(':', 1)
+                info[k] = int(v.split()[0]) / 2**20          # kB -> GB
+        return info['MemAvailable'], info['MemTotal']
     except Exception:
         return 8.0, 16.0
 
@@ -129,9 +153,10 @@ def fmt(x, nd=4):
     return '-' if x is None else f'{x:.{nd}f}'
 
 
-def planear(t_frame_par, t_carga_frame, n_disp, workers, presupuesto_s, min_gens=MIN_GENERACIONES):
+def planear(t_frame_par, t_carga_frame, n_disp, workers, presupuesto_s, min_gens=MIN_GENERACIONES, solo_completo=False):
     """Devuelve (frames, pop, gens, detalle) que caben en presupuesto_s."""
-    opciones_frames = sorted({n_disp, min(n_disp, 800), min(n_disp, 550), min(n_disp, 300)}, reverse=True)
+    opciones_frames = [n_disp] if solo_completo else \
+        sorted({n_disp, min(n_disp, 800), min(n_disp, 550), min(n_disp, 300)}, reverse=True)
     planes = []
     for frames in opciones_frames:
         t_eval  = frames * t_frame_par
@@ -169,6 +194,9 @@ def main():
     ap.add_argument('--sin-sembrar-previos', action='store_true',
                     help='no sembrar la poblacion con resultados anteriores (corridas independientes)')
     ap.add_argument('--etiqueta', default='', help='se agrega al nombre de la carpeta de resultados')
+    ap.add_argument('--secuencias', default='07',
+                    help='secuencias de KITTI para entrenar, separadas por coma (ej. 07,06); '
+                         'con varias, la aptitud es el promedio y se usan todos sus frames')
     ap.add_argument('--todo-el-equipo', action='store_true',
                     help='un worker por hilo logico (sin dejar hilos libres)')
     a = ap.parse_args()
@@ -181,11 +209,18 @@ def main():
     presupuesto_s = limite_s * MARGEN
 
     base = Path(a.base_dir)
-    seq_dir, disp_dir, gt_file = base / '07', base / 'disparidad', base / '07.txt'
-    for p in (seq_dir / 'calib.txt', gt_file, disp_dir):
-        if not p.exists():
-            raise SystemExit(f'Falta {p}')
+    secuencias = [x.strip() for x in a.secuencias.split(',') if x.strip()]
+    rutas = [(base / sq, base / ('disparidad' if sq == '07' else f'disparidad_{sq}'), base / f'{sq}.txt') for sq in secuencias]
+    for sd, dd, gf in rutas:
+        for p in (sd / 'calib.txt', gf, dd):
+            if not p.exists():
+                raise SystemExit(f'Falta {p}')
+    seq_dir, disp_dir, gt_file = rutas[0]
+    n_por_seq = [contar_frames(*r)[0] for r in rutas]
     n_disp, img_dir = contar_frames(seq_dir, disp_dir, gt_file)
+    varias = len(rutas) > 1
+    if varias:
+        n_disp = sum(n_por_seq)
     if n_disp < 50:
         raise SystemExit(f'Solo hay {n_disp} frames consecutivos con imagen y disparidad '
                          f'en {img_dir} y {disp_dir}. Descarga los datos del README.')
@@ -194,7 +229,7 @@ def main():
     logicos = os.cpu_count() or 4
     libre_gb, total_gb = ram_libre_gb()
     print(f'Equipo: {nombre_cpu()} | {logicos} hilos | RAM {libre_gb:.1f}/{total_gb:.1f} GB libres')
-    print(f'Datos: {n_disp} frames | limite {a.minutos:g} min (se planean {presupuesto_s/60:.1f})')
+    print(f'Datos: KITTI {"+".join(secuencias)} ({" + ".join(map(str, n_por_seq))} = {n_disp} frames) | limite {a.minutos:g} min (se planean {presupuesto_s/60:.1f})')
 
     # ---------------- 2. Medir una evaluacion ----------------
     cv2.setNumThreads(1)
@@ -229,7 +264,7 @@ def main():
     w_cpu = logicos if a.todo_el_equipo else max(2, int(logicos * 0.6))  # 0.6: deja libres los hilos de HT
     w_ram = max(1, int(libre_util * 0.7 // gb_worker))
     workers = a.workers or min(w_cpu, w_ram)
-    plan, planes = planear(t_frame_par, t_carga_frame, n_disp, workers, presupuesto_s, a.min_gens)
+    plan, planes = planear(t_frame_par, t_carga_frame, n_disp, workers, presupuesto_s, a.min_gens, solo_completo=varias)
     print(f'Workers: {workers} (CPU permite {w_cpu}, RAM permite {w_ram} a {gb_worker:.2f} GB c/u)')
     print(f'Plan: {plan["frames"]} frames | poblacion {plan["pop"]} | hasta {plan["gens"]} generaciones | '
           f'~{plan["t_eval"]:.0f} s por evaluacion | estimado {plan["total"]/60:.1f} min')
@@ -260,7 +295,12 @@ def main():
     motivo_fin = f'se llego al maximo de {MAX_GENERACIONES} generaciones'
     t_gens = []
 
-    if compartir:
+    if varias and not compartir:
+        raise SystemExit('Entrenar con varias secuencias requiere fork (Linux/macOS)')
+    if varias:
+        og._WORKER_CACHE = [KITTIDatasetCache(sd, dd, gf, 0, n) for (sd, dd, gf), n in zip(rutas, n_por_seq)]
+        pool_ctx = mp.get_context('fork').Pool(workers, initializer=cv2.setNumThreads, initargs=(1,))
+    elif compartir:
         og._WORKER_CACHE = KITTIDatasetCache(seq_dir, disp_dir, gt_file, 0, plan['frames'])
         pool_ctx = mp.get_context('fork').Pool(workers, initializer=cv2.setNumThreads, initargs=(1,))
     else:
@@ -383,6 +423,7 @@ def main():
     L += ['', '## Configuracion del AG', '',
           f'- Cruce SBX (eta 15, prob. {cx_prob}), mutacion polinomial (eta 20, indpb 0.25, prob. {mut_prob}), '
           f'torneo de 3, elitismo de {elite}, semilla {a.seed}.',
+          f'- Secuencias de entrenamiento: KITTI {", ".join(secuencias)}' + (' (aptitud = promedio de las secuencias)' if varias else '') + '.',
           f'- Rangos de busqueda: {"ampliados (--amplio)" if a.amplio else "originales de optimize_ga.py"}.',
           f'- Poblacion inicial sembrada con: {"; ".join(n for n, _ in sembrados)}.', '']
     L += ['## Convergencia', '',

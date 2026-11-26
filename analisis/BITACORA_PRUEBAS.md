@@ -95,4 +95,39 @@ por la cámara.
   `raftstereo-middlebury.pth`, 32 iteraciones), el mismo procedimiento que la 07. Se verificó
   recalculando el frame 0 de la 07: diferencia de 0.0000 px con la disparidad original.
 
-**Resultados:** *(pendiente)*
+**Resultados (25-nov, 22:10)** — `analisis/resultados_versiones_kitti06.md`, `fig_versiones_kitti06.png`,
+`GA/bitacora_noche/1_validacion_kitti06.log`. Recorrido real de la 06: 1232.9 m.
+
+| Versión | ATE 07 (m) (entrenamiento) | ATE 06 (m) (validación) | RPE trasl. 06 (m) | RPE rot. 06 (°) | Cobertura 06 | ATE 06 vs. Chris |
+|---|---|---|---|---|---|---|
+| Config. de Chris (`b049107`) | 4.117 | **13.155** | **0.0989** | **0.141** | 100 % | — |
+| AG en GitHub (`ff52825`) | 9.700 | 99.642 | 1.6037 | 0.238 | 79.9 % | +657 % |
+| AG unificado (`7ece09a`) | **1.464** | 16.212 | 0.5931 | 0.151 | 97.1 % | +23 % |
+
+**Conclusión: sí hay sobreajuste.** El AG unificado mejora 64 % en la 07, con la que se entrenó,
+pero en la 06 es 23 % peor que la configuración de Chris. Su error entre frames (RPE de
+traslación) es seis veces mayor y pierde el 3 % de los frames. Los parámetros se ajustaron a la
+ruta de la 07. La versión que está en GitHub falla todavía más (+657 %).
+
+---
+
+## 4. Corridas de la noche del 25-nov (en curso)
+
+Plan, en `GA/correr_noche.sh` y `GA/correr_noche_paso4.sh`, con bitácoras en `GA/bitacora_noche/`:
+
+| Paso | Qué | Para qué |
+|---|---|---|
+| 2 | AG con 4 semillas independientes (1–4), aptitud estándar, KITTI 07, 40 min cada una, 20 procesos | Medir cuánto varía el mejor cromosoma entre corridas (propuesta de Ivan) |
+| 3 | AG con aptitud "curvas" (RPE de rotación con peso 1.0 en tramos de 10 frames), 45 min | Ver si castigar más los giros mejora la odometría (propuesta de Ivan) |
+| 4a | AG entrenado con KITTI 07 + 06 a la vez (aptitud = promedio), 60 min | Atacar el sobreajuste encontrado en la sección 3 |
+| 4b | Prueba en KITTI 09 (raw `2011_09_30_drive_0033`, 1591 frames, misma calibración) | Secuencia que ningún AG usa para entrenar: comparación justa de todas las variantes |
+
+Al final, `analisis/analizar_semillas.py` evalúa todas las variantes con las mismas métricas
+(KITTI 07, 06 y 09, y las dos sesiones del carrito) y elige la que menos error tiene en la 09.
+
+Incidencias de la noche:
+- 22:05: el primer intento de la semilla 1 arrancó con solo 8 procesos. El planificador medía la
+  RAM "libre" y no la "disponible", y la caché de disco ocupaba ~23 GB tras leer KITTI. Se corrigió
+  (`ram_libre_gb` usa `MemAvailable`), se borró ese intento y se relanzó con 20 procesos.
+- 22:05: la validación en la 06 no corrió desde la cadena por una ruta relativa a Python mal
+  armada en `correr_noche.sh`. Se corrigió y se corrió a mano a las 22:10.

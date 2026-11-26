@@ -41,6 +41,7 @@ for _i, _a in enumerate(sys.argv):
         SEQ = sys.argv[_i + 1]
 DISP_DIR = GA / ("disparidad" if SEQ == "07" else f"disparidad_{SEQ}")
 SUFIJO = "" if SEQ == "07" else SEQ
+N_FRAMES = sum(1 for l in open(GA / f"{SEQ}.txt") if l.strip())   # 1101 en 06 y 07, 1591 en 09
 
 
 def extraer_versiones():
@@ -68,7 +69,7 @@ def init():
     cv2.setNumThreads(1)
     from evaluator import KITTIDatasetCache
     with contextlib.redirect_stdout(io.StringIO()):
-        CACHE = KITTIDatasetCache(GA / SEQ, DISP_DIR, GA / f"{SEQ}.txt", 0, 1101)
+        CACHE = KITTIDatasetCache(GA / SEQ, DISP_DIR, GA / f"{SEQ}.txt", 0, N_FRAMES)
 
 
 def evaluar(commit):
@@ -120,9 +121,10 @@ if __name__ == "__main__":
               open(AQUI / f"resultados_versiones_kitti{SUFIJO}.json", "w"), indent=2)
 
     base = filas[0]["ate"]
-    titulo = "07 (secuencia de entrenamiento del AG)" if SEQ == "07" else f"{SEQ} (validación: el AG nunca la vio)"
+    titulo = {"07": "07 (secuencia de entrenamiento del AG)", "06": "06 (validación: el AG de la 07 nunca la vio)",
+              "09": "09 (prueba final: ningún AG la usa para entrenar)"}.get(SEQ, SEQ)
     L = [f"# Comparación de versiones en KITTI {titulo}", "",
-         f"Secuencia KITTI {SEQ}: 1101 frames, {recorrido:.1f} m. Cada versión usa su propio `visual_odometry.py`; "
+         f"Secuencia KITTI {SEQ}: {N_FRAMES} frames, {recorrido:.1f} m. Cada versión usa su propio `visual_odometry.py`; "
          "solo se fijan igual para todas las constantes de escala de la escena (ver `comparar_versiones_kitti.py`).", "",
          "| Versión | Commit | Fitness | ATE (m) | ATE / recorrido | RPE trasl. (m) | RPE rot. (°) | Cobertura | ATE vs. antes del AG |",
          "|---|---|---|---|---|---|---|---|---|"]

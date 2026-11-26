@@ -1,0 +1,46 @@
+{
+  "escena_kitti": {
+    "JUMP_MAX_TRANS": 2500.0,
+    "JUMP_MAX_ROT": 20.0,
+    "FLOOR_Z_MAX": 15000.0,
+    "FLOOR_RANSAC_MM": 40.0,
+    "PNP_Z_MAX": "inf",
+    "USE_ICP": false,
+    "USE_LOOP_CLOSURE": false,
+    "USE_PLANAR": true,
+    "MAX_FALLOS": 5
+  },
+  "recorrido_m": 1232.8764715608272,
+  "resultados": [
+    {
+      "commit": "b049107",
+      "version": "Antes del AG",
+      "fitness": 13.267884730545575,
+      "ate": 13.15493017394161,
+      "rpe_t": 0.09886268371656537,
+      "rpe_r": 0.1409187288740079,
+      "cobertura": 1.0,
+      "segundos": 20.13994010100032
+    },
+    {
+      "commit": "ff52825",
+      "version": "AG en GitHub (copia vieja)",
+      "fitness": 158.52070551081047,
+      "ate": 99.64150780008553,
+      "rpe_t": 1.6037302487145986,
+      "rpe_r": 0.23804253236946118,
+      "cobertura": 0.7992733878292462,
+      "segundos": 16.77621701100088
+    },
+    {
+      "commit": "7ece09a",
+      "version": "AG unificado (local)",
+      "fitness": 17.842305313617743,
+      "ate": 16.211993204303067,
+      "rpe_t": 0.593082571763773,
+      "rpe_r": 0.151468293386371,
+      "cobertura": 0.9709355131698456,
+      "segundos": 31.36349104800047
+    }
+  ]
+}

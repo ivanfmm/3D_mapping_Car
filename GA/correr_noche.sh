@@ -14,21 +14,17 @@
 # Uso (desde GA/):  nohup bash correr_noche.sh > bitacora_noche/correr_noche.log 2>&1 &
 set -u
 cd "$(dirname "$0")"
-PY=${PY:-../../.venv/bin/python}
+PY=${PY:-$(cd ../.. && pwd)/.venv/bin/python}
 LOG=bitacora_noche
 mkdir -p "$LOG"
 DISP=disparidad_06
 sello() { date +"%Y-%m-%d %H:%M:%S"; }
 
-echo "[$(sello)] 0. Esperando la disparidad de KITTI 06..."
-while [ "$(ls "$DISP"/*_disp.npy 2>/dev/null | wc -l)" -lt 1101 ] || pgrep -f "disparidad.py --carpeta" >/dev/null; do
-    sleep 30
-done
-echo "[$(sello)] 0. Disparidad lista: $(ls "$DISP"/*_disp.npy | wc -l) archivos"
-
-echo "[$(sello)] 1. Validacion en KITTI 06"
-(cd .. && "$PY" analisis/comparar_versiones_kitti.py --seq 06) > "$LOG/1_validacion_kitti06.log" 2>&1
-echo "[$(sello)] 1. Listo (codigo $?)"
+# Pasos 0 y 1 (RAFT de KITTI 06 y validacion) ya se hicieron a las 22:05-22:10.
+if [ "${SALTAR_VALIDACION:-1}" != "1" ]; then
+  echo "[$(sello)] 1. Validacion en KITTI 06"
+  (cd .. && "$PY" analisis/comparar_versiones_kitti.py --seq 06) > "$LOG/1_validacion_kitti06.log" 2>&1
+fi
 
 for s in 1 2 3 4; do
     echo "[$(sello)] 2. AG semilla $s (aptitud estandar, 40 min)"

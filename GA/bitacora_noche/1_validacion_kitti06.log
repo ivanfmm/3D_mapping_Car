@@ -1,0 +1,6 @@
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.prefix, expected /home/alex/Escritorio/7mosemestre/Evolutivo/proyecto/.venv, got /home/alex/Escritorio/7mosemestre/Evolutivo/proyecto/3D_mapping_Car/../.venv
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/alex/Escritorio/7mosemestre/Evolutivo/proyecto/.venv, got /home/alex/Escritorio/7mosemestre/Evolutivo/proyecto/3D_mapping_Car/../.venv
+b049107 Antes del AG                 F=  13.268 ATE=13.15493017394161 RPEt=0.09886268371656537 RPEr=0.1409187288740079 cov=1.000 (20s)
+ff52825 AG en GitHub (copia vieja)   F= 158.521 ATE=99.64150780008553 RPEt=1.6037302487145986 RPEr=0.23804253236946118 cov=0.799 (17s)
+7ece09a AG unificado (local)         F=  17.842 ATE=16.211993204303067 RPEt=0.593082571763773 RPEr=0.151468293386371 cov=0.971 (31s)
+ok /home/alex/Escritorio/7mosemestre/Evolutivo/proyecto/3D_mapping_Car/analisis/resultados_versiones_kitti06.md
