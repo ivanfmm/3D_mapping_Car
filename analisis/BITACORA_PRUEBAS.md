@@ -109,6 +109,20 @@ pero en la 06 es 23 % peor que la configuración de Chris. Su error entre frames
 traslación) es seis veces mayor y pierde el 3 % de los frames. Los parámetros se ajustaron a la
 ruta de la 07. La versión que está en GitHub falla todavía más (+657 %).
 
+### Confirmación en KITTI 09 (25-nov, 23:35)
+
+KITTI 09 (raw `2011_09_30_drive_0033`, 1591 frames, 1705 m, misma calibración; ningún AG la usa
+para entrenar). `analisis/resultados_versiones_kitti09.md`, `fig_versiones_kitti09.png`.
+
+| Versión | ATE 09 (m) | ATE / recorrido | RPE trasl. (m) | RPE rot. (°) | Cobertura | vs. Chris |
+|---|---|---|---|---|---|---|
+| Config. de Chris (`b049107`) | **18.781** | 1.10 % | **0.0592** | **0.216** | 100 % | — |
+| AG en GitHub (`ff52825`) | 59.500 | 3.49 % | 0.8075 | 0.593 | 95.0 % | +217 % |
+| AG unificado (`7ece09a`) | 46.186 | 2.71 % | 0.5705 | 0.530 | 97.5 % | +146 % |
+
+La 09 confirma el sobreajuste con más fuerza que la 06: los parámetros entrenados solo con la 07
+son más del doble de malos que la configuración de Chris en una ruta nueva.
+
 ---
 
 ## 4. Corridas de la noche del 25-nov (en curso)
