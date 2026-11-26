@@ -125,7 +125,7 @@ son más del doble de malos que la configuración de Chris en una ruta nueva.
 
 ---
 
-## 4. Corridas de la noche del 25-nov (en curso)
+## 4. Corridas de la noche del 25-nov
 
 Plan, en `GA/correr_noche.sh` y `GA/correr_noche_paso4.sh`, con bitácoras en `GA/bitacora_noche/`:
 
@@ -145,3 +145,78 @@ Incidencias de la noche:
   (`ram_libre_gb` usa `MemAvailable`), se borró ese intento y se relanzó con 20 procesos.
 - 22:05: la validación en la 06 no corrió desde la cadena por una ruta relativa a Python mal
   armada en `correr_noche.sh`. Se corrigió y se corrió a mano a las 22:10.
+
+### Resultados (26-nov, 02:00)
+
+Todas las métricas las recalculó `analisis/analizar_semillas.py` con el mismo código y los
+mismos datos. Tablas completas en `analisis/resultados_semillas.md`; figuras en
+`analisis/fig_semillas_genes.png` y `fig_semillas_convergencia.png`. Carpetas de cada corrida:
+`GA/resultados_20261125_*_semilla{1..4}/`, `GA/resultados_20261126_002932_curvas/` y
+`GA/resultados_20261126_010853_multi0706/`.
+
+**KITTI** (ATE en metros; la 09 no la usó ninguna corrida para entrenar):
+
+| Configuración | ATE 07 (entrenamiento) | ATE 06 | ATE 09 (prueba) | Cobertura 09 | 09 vs. Chris |
+|---|---|---|---|---|---|
+| Config. de Chris | 4.117 | 13.155 | 18.781 | 100 % | — |
+| Semilla 1 | 1.500 | 59.540 | 58.585 | 94.7 % | +212 % |
+| Semilla 2 | 1.420 | 93.758 | 88.875 | 90.4 % | +373 % |
+| Semilla 3 | 1.411 | 8.419 | 12.196 | 100 % | −35 % |
+| **Semilla 4** | 1.617 | 8.550 | **12.040** | 100 % | **−36 %** |
+| Aptitud curvas | 1.439 | 39.623 | 82.193 | 95.7 % | +338 % |
+| Entrenado 07+06 | 1.975 | 6.211 *(entrenamiento)* | 19.423 | 99.2 % | +3 % |
+| Unificado 24-nov | 1.464 | 16.408 | 46.234 | 97.5 % | +146 % |
+
+**Carrito** (sin trayectoria real):
+
+| Configuración | Ida y vuelta: frames | Ida y vuelta: giro (esperado ~180°) | Recta: frames | Recta: distancia |
+|---|---|---|---|---|
+| **Config. de Chris** | **98.7 %** | **+117°** | **100 %** | 4.60 m |
+| Semilla 1 | 53.6 % | −13° | 30.2 % | 0.89 m |
+| Semilla 2 | 56.4 % | −20° | 36.8 % | 1.22 m |
+| Semilla 3 | 57.4 % | −24° | 39.3 % | 1.46 m |
+| Semilla 4 | 88.8 % | +54° | 84.1 % | 3.36 m |
+| Aptitud curvas | 22.2 % | 0° | 17.3 % | 0.10 m |
+| Entrenado 07+06 | 79.8 % | +2° | 78.0 % | 2.99 m |
+| Unificado 24-nov | 78.8 % | −6° | 65.1 % | 2.21 m |
+
+**Variabilidad entre semillas** (rango normalizado: 0 = las 4 semillas dan el mismo valor, 1 = de
+un extremo al otro del rango): `orb_nlevels` 0.73, `pnp_iterations` 0.72, `floor_band` 0.66,
+`min_pnp_inliers` 0.53, `lowe_ratio` 0.47, `floor_ransac_mm` 0.45, `orb_nfeatures` 0.32,
+`orb_fastThreshold` 0.23, `pnp_reproj_err` 0.23, `disp_min` 0.21, `orb_patchSize` 0.17,
+`orb_scaleFactor` 0.15. Las 4 semillas convergen en 12 a 15 generaciones a un fitness parecido
+en la 07 (1.46 a 1.67), pero con cromosomas muy distintos.
+
+### Conclusiones
+
+1. **El fitness en la 07 no predice cómo generaliza un cromosoma.** Las 4 semillas quedan casi
+   empatadas en la 07 (ATE 1.41 a 1.62 m), pero en la 09 van de 12.0 m (semilla 4) a 88.9 m
+   (semilla 2). Hay muchos cromosomas casi igual de buenos en la 07 (los genes varían mucho entre
+   semillas) y solo algunos funcionan en otras rutas. Esto respalda lo que planteó Ivan: el espacio
+   es amplio y una sola secuencia no basta para distinguir los buenos.
+2. **Con selección por validación, el AG sí mejora a la configuración de Chris.** Las semillas 3 y 4
+   reducen el error 35 % en la 06 y en la 09, dos secuencias que el AG nunca vio. El problema no era
+   el AG, sino elegir el mejor individuo usando solo la secuencia de entrenamiento.
+3. **La aptitud con curvas empeoró todo.** Peso 1.0 a la rotación en tramos de 10 frames: +338 % en
+   la 09 y 17 a 22 % de frames en el carrito. Castigar más la rotación llevó al AG a parámetros todavía
+   más estrictos.
+4. **Entrenar con 07+06 redujo el sobreajuste, pero no lo eliminó.** En la 09 queda casi igual que la
+   configuración de Chris (+3 %). Solo alcanzó 6 generaciones en 60 min porque cada evaluación procesa
+   el doble de frames.
+5. **En el carrito, la configuración de Chris sigue siendo la mejor.** La semilla 4 es la mejor variante
+   del AG (89 % y 84 % de frames), pero aún pierde frames y solo marca +54° del giro de ~180°. La
+   diferencia de dominio (cuarto oscuro, piso brillante, giros en el lugar) no está en KITTI.
+
+### Decisión
+
+- **Ganador del AG: semilla 4** (menor ATE en la 09, y la mejor variante del AG en el carrito). Sus
+  valores quedan como perfil `ag` en `visual_odometry.py`.
+- **El carrito usa por defecto la configuración de Chris** (`VO_PERFIL` sin definir = `iniciales`),
+  porque el ganador sigue siendo peor en las sesiones reales. Así se acordó antes de la noche.
+- El AG unificado del 24-nov queda como perfil `ag_24nov`, solo para comparar.
+
+```bash
+PI_IP=10.42.0.146 python client_2.py                 # config. de Chris (default)
+VO_PERFIL=ag PI_IP=10.42.0.146 python client_2.py    # mejor AG (semilla 4)
+```
+

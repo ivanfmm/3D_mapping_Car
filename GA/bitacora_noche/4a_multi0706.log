@@ -1,0 +1,20 @@
+Equipo: 12th Gen Intel(R) Core(TM) i9-12900H | 20 hilos | RAM 30.9/38.9 GB libres
+Datos: KITTI 07+06 (1101 + 1101 = 2202 frames) | limite 60 min (se planean 52.8)
+[Cache] Cargando frames 0 a 119 en RAM...
+[Cache] Listos 120 frames en memoria.
+Medido: 20.5 ms/frame (base), 48.5 ms/frame (pesado), carga 10.1 ms/frame, 1.30 MB/frame en RAM
+Workers: 20 (CPU permite 20, RAM permite 39 a 0.50 GB c/u)
+Plan: 2202 frames | poblacion 40 | hasta 10 generaciones | ~136 s por evaluacion | estimado 50.7 min
+[Cache] Cargando frames 0 a 1100 en RAM...
+[Cache] Listos 1101 frames en memoria.
+[Cache] Cargando frames 0 a 1100 en RAM...
+[Cache] Listos 1101 frames en memoria.
+[Gen 00] evaluados 40 en  405.9s | mejor    6.6727 | ATE 6.5713 m | validos 18/40 | reloj   7.3 min
+[Gen 01] evaluados 34 en  388.8s | mejor    4.9246 | ATE 4.8588 m | validos 32/40 | reloj  13.8 min
+[Gen 02] evaluados 34 en  373.2s | mejor    4.9246 | ATE 4.8588 m | validos 39/40 | reloj  20.0 min
+[Gen 03] evaluados 32 en  411.9s | mejor    4.4591 | ATE 4.4009 m | validos 40/40 | reloj  26.9 min
+[Gen 04] evaluados 32 en  406.9s | mejor    4.4591 | ATE 4.4009 m | validos 40/40 | reloj  33.7 min
+[Gen 05] evaluados 28 en  409.1s | mejor    4.1532 | ATE 4.0931 m | validos 40/40 | reloj  40.5 min
+[Gen 06] evaluados 36 en  491.6s | mejor    4.1532 | ATE 4.0931 m | validos 40/40 | reloj  48.7 min
+
+Listo en 48.7 min. Reporte: /home/alex/Escritorio/7mosemestre/Evolutivo/proyecto/3D_mapping_Car/GA/resultados_20261126_010853_multi0706/reporte_GA.md

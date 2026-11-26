@@ -18,14 +18,16 @@ from visual_odometry import VisualOdometry
 
 # Mismos juegos de parametros que en el repo (ver PERFILES en visual_odometry.py)
 INICIALES = dict(vo_mod.PERFIL_INICIALES)
-AG = {k: vo_mod._params_constantes()[k] for k in INICIALES}   # constantes = mejor individuo del AG
+AG = {k: vo_mod._params_constantes()[k] for k in INICIALES}   # perfil "ag" = mejor AG (semilla 4)
+AG_24NOV = dict(vo_mod.PERFIL_AG_24NOV)                         # AG unificado del 24-nov
 AG_VIEJO = dict(orb_nfeatures=1157, orb_scaleFactor=1.457, orb_nlevels=5, orb_patchSize=32,
                 orb_edgeThreshold=32, orb_fastThreshold=18, lowe_ratio=0.6149, disp_min=9.9935,
                 pnp_iterations=382, pnp_reproj_err=2.8054, min_pnp_matches=33, min_pnp_inliers=33,
                 floor_band=0.3191)   # commit ff52825 (AG sobre la copia vieja)
 
 
-JUEGOS = [("iniciales (antes del AG)", INICIALES), ("AG en GitHub (ff52825)", AG_VIEJO), ("AG unificado", AG)]
+JUEGOS = [("iniciales (config. de Chris)", INICIALES), ("AG en GitHub (ff52825)", AG_VIEJO),
+          ("AG unificado 24-nov", AG_24NOV), ("AG semilla 4 (perfil ag)", AG)]
 
 
 def rangos(idx):

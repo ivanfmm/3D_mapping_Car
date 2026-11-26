@@ -1,0 +1,4 @@
+b049107 Antes del AG                 F=  18.862 ATE=18.78129662239426 RPEt=0.05922533762889892 RPEr=0.21579612529974856 cov=1.000 (26s)
+ff52825 AG en GitHub (copia vieja)   F=  66.929 ATE=59.50024031444684 RPEt=0.8075057135888316 RPEr=0.5931801312503997 cov=0.950 (21s)
+7ece09a AG unificado (local)         F=  49.255 ATE=46.18552150706776 RPEt=0.5704649303747111 RPEr=0.5304915587666734 cov=0.975 (39s)
+ok /home/alex/Escritorio/7mosemestre/Evolutivo/proyecto/3D_mapping_Car/analisis/resultados_versiones_kitti09.md

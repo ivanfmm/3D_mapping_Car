@@ -79,16 +79,22 @@ premió ser estricto con las esquinas, algo que en el carrito deja a la odometr�
 
 ## Cómo elegir los parámetros en el carrito
 
-`visual_odometry.py` tiene dos perfiles, que se eligen con la variable `VO_PERFIL`:
+`visual_odometry.py` tiene tres perfiles, que se eligen con la variable `VO_PERFIL`:
 
 ```bash
-VO_PERFIL=iniciales PI_IP=10.42.0.146 python client_2.py   # antes del AG
-VO_PERFIL=ag        PI_IP=10.42.0.146 python client_2.py   # mejor individuo del AG (default)
+PI_IP=10.42.0.146 python client_2.py                       # iniciales = config. de Chris (default)
+VO_PERFIL=ag PI_IP=10.42.0.146 python client_2.py          # mejor AG por generalización (semilla 4, 25-nov)
+VO_PERFIL=ag_24nov PI_IP=10.42.0.146 python client_2.py    # AG unificado del 24-nov (sobreajustado)
 ```
 
 Al arrancar, la odometría imprime cuál perfil está usando. Para comparar no hace falta grabar
-dos veces: `comparar_sesion.py` corre los tres juegos sobre la misma grabación.
+dos veces: `comparar_sesion.py` corre todos los juegos sobre la misma grabación.
 
 ```bash
 python analisis/comparar_sesion.py . captured_frames/session_XXXX
 ```
+
+## Más pruebas
+
+La validación en KITTI 06 y 09 (sobreajuste), las 4 semillas, la aptitud con curvas y el
+entrenamiento con 07+06 están en `BITACORA_PRUEBAS.md` y `resultados_semillas.md`.
