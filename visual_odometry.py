@@ -23,6 +23,8 @@ FIXES originales preservados:
   - inliers: ravel + cast bool para evitar "too many indices"
 """
 
+import os
+
 import cv2
 import numpy as np
 from scipy.optimize import least_squares
@@ -121,6 +123,30 @@ ICP_Z_MIN     = 100.0   # mm - profundidad minima para ICP
 ICP_Z_MAX     = 8000.0  # mm - profundidad maxima para ICP
 ICP_DISP_MIN  = 2.0     # disparidad minima para incluir punto en ICP
 
+# ------------------------------------------------------------------
+# Perfiles de parametros: se elige con la variable de entorno VO_PERFIL
+#   VO_PERFIL=ag         (default) constantes de arriba = mejor individuo del AG
+#   VO_PERFIL=iniciales  valores del carrito ANTES del AG (commit b049107)
+# Ejemplo:  VO_PERFIL=iniciales python client_2.py
+# Sirve para grabar con uno u otro y compararlos (analisis/comparar_sesion.py).
+# ------------------------------------------------------------------
+PERFIL_INICIALES = {
+    "orb_nfeatures": 1000, "orb_scaleFactor": 1.2, "orb_nlevels": 6,
+    "orb_edgeThreshold": 19, "orb_patchSize": 19, "orb_fastThreshold": 10,
+    "lowe_ratio": 0.75, "disp_min": 2.0,
+    "pnp_iterations": 200, "pnp_reproj_err": 2.0,
+    "min_pnp_matches": 12, "min_pnp_inliers": 12,
+    "floor_band": 0.35,
+}
+PERFILES = {"ag": {}, "iniciales": PERFIL_INICIALES}
+
+
+def perfil_activo():
+    perfil = (os.environ.get("VO_PERFIL") or "ag").strip().lower()
+    if perfil not in PERFILES:
+        raise ValueError(f"VO_PERFIL={perfil!r} no existe; usa uno de {sorted(PERFILES)}")
+    return perfil
+
 
 def default_params():
     """
@@ -128,8 +154,15 @@ def default_params():
 
     Se leen de las constantes del modulo AL LLAMAR, no al importar: asi
     reprocesar.py puede cambiar visual_odometry.USE_ICP, USE_PLANAR, etc.
-    antes de crear la VO y el cambio se respeta.
+    antes de crear la VO y el cambio se respeta. Encima se aplica el perfil
+    de VO_PERFIL (ver PERFILES).
     """
+    d = _params_constantes()
+    d.update(PERFILES[perfil_activo()])
+    return d
+
+
+def _params_constantes():
     return {
         # ORB
         "orb_nfeatures":      ORB_NFEATURES,
@@ -365,6 +398,8 @@ class VisualOdometry:
                 raise ValueError(f"VisualOdometry: parametros desconocidos {sorted(desconocidas)}")
             cfg.update(params)
         self.cfg = cfg
+        if not params:
+            self._log(f"  [VO] Perfil de parametros: {perfil_activo()} (variable VO_PERFIL)")
 
         # Atributos rapidos para update()
         self.lowe_ratio      = float(cfg["lowe_ratio"])

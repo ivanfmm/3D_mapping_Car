@@ -44,3 +44,7 @@ __MACOSX/
 GA/07/image_*
 GA/disparidad
 GA/drivedownload/
+
+
+# Copias de visual_odometry.py de otros commits (las regenera analisis/comparar_versiones_kitti.py)
+analisis/versiones/
