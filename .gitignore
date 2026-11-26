@@ -43,8 +43,10 @@ __MACOSX/
 # (sin "/" final para que tambien cubra enlaces simbolicos a la carpeta de datos)
 GA/07/image_*
 GA/06/image_*
+GA/09/image_*
 GA/disparidad
 GA/disparidad_06
+GA/disparidad_09
 GA/drivedownload/
 
 
