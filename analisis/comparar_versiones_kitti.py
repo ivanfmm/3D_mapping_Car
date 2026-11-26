@@ -10,7 +10,7 @@ Solo se cambian, igual para las tres, las constantes que dependen de la escala d
 escena (KITTI: auto con 537 mm de base que avanza hasta 2.5 m por frame), con los mismos
 valores que usa el AG (GA/VO.py). Las metricas salen de GA/evaluator.py (evo).
 
-Uso (desde la raiz del repo):  python analisis/comparar_versiones_kitti.py
+Uso (desde la raiz del repo):  python analisis/comparar_versiones_kitti.py [--seq 06]
 (necesita los datos de KITTI en GA/, ver GA/README.md, y evo instalado)
 Escribe analisis/resultados_versiones_kitti.md, .json y fig_versiones_kitti.png
 """
@@ -34,6 +34,13 @@ ESCENA_KITTI = dict(JUMP_MAX_TRANS=2500.0, JUMP_MAX_ROT=20.0, FLOOR_Z_MAX=15000.
                     FLOOR_RANSAC_MM=40.0, PNP_Z_MAX=float("inf"),
                     USE_ICP=False, USE_LOOP_CLOSURE=False, USE_PLANAR=True, MAX_FALLOS=5)
 CACHE = None
+# Secuencia a evaluar (--seq): 07 = la que uso el AG para entrenar; 06 = validacion (nunca vista)
+SEQ = "07"
+for _i, _a in enumerate(sys.argv):
+    if _a == "--seq" and _i + 1 < len(sys.argv):
+        SEQ = sys.argv[_i + 1]
+DISP_DIR = GA / ("disparidad" if SEQ == "07" else f"disparidad_{SEQ}")
+SUFIJO = "" if SEQ == "07" else SEQ
 
 
 def extraer_versiones():
@@ -61,7 +68,7 @@ def init():
     cv2.setNumThreads(1)
     from evaluator import KITTIDatasetCache
     with contextlib.redirect_stdout(io.StringIO()):
-        CACHE = KITTIDatasetCache(GA / "07", GA / "disparidad", GA / "07.txt", 0, 1101)
+        CACHE = KITTIDatasetCache(GA / SEQ, DISP_DIR, GA / f"{SEQ}.txt", 0, 1101)
 
 
 def evaluar(commit):
@@ -110,11 +117,12 @@ if __name__ == "__main__":
               f"RPEt={info.get('rpe_trans_rmse')} RPEr={info.get('rpe_rot_rmse')} cov={info.get('coverage'):.3f} ({dt:.0f}s)")
     json.dump({"escena_kitti": {k: (str(v) if v == float('inf') else v) for k, v in ESCENA_KITTI.items()},
                "recorrido_m": recorrido, "resultados": filas},
-              open(AQUI / "resultados_versiones_kitti.json", "w"), indent=2)
+              open(AQUI / f"resultados_versiones_kitti{SUFIJO}.json", "w"), indent=2)
 
     base = filas[0]["ate"]
-    L = ["# Comparación de versiones en KITTI 07", "",
-         f"Secuencia KITTI 07: 1101 frames, {recorrido:.1f} m. Cada versión usa su propio `visual_odometry.py`; "
+    titulo = "07 (secuencia de entrenamiento del AG)" if SEQ == "07" else f"{SEQ} (validación: el AG nunca la vio)"
+    L = [f"# Comparación de versiones en KITTI {titulo}", "",
+         f"Secuencia KITTI {SEQ}: 1101 frames, {recorrido:.1f} m. Cada versión usa su propio `visual_odometry.py`; "
          "solo se fijan igual para todas las constantes de escala de la escena (ver `comparar_versiones_kitti.py`).", "",
          "| Versión | Commit | Fitness | ATE (m) | ATE / recorrido | RPE trasl. (m) | RPE rot. (°) | Cobertura | ATE vs. antes del AG |",
          "|---|---|---|---|---|---|---|---|---|"]
@@ -122,7 +130,7 @@ if __name__ == "__main__":
         cambio = "—" if f is filas[0] else f"{100*(f['ate']-base)/base:+.1f} %"
         L.append(f"| {f['version']} | `{f['commit']}` | {f['fitness']:.3f} | {f['ate']:.3f} | {100*f['ate']/recorrido:.2f} % | "
                  f"{f['rpe_t']:.4f} | {f['rpe_r']:.4f} | {f['cobertura']:.3f} | {cambio} |")
-    (AQUI / "resultados_versiones_kitti.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+    (AQUI / f"resultados_versiones_kitti{SUFIJO}.md").write_text("\n".join(L) + "\n", encoding="utf-8")
 
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -134,5 +142,5 @@ if __name__ == "__main__":
         ax.plot(est[:, 0], est[:, 2], color=c, lw=1, label=f"{nombres[commit]} ({info['ate_rmse']:.2f} m)")
     ax.set_aspect("equal"); ax.set_xlabel("x (m)"); ax.set_ylabel("z (m)"); ax.grid(alpha=0.25)
     ax.legend(frameon=False, fontsize=6.5, loc="center", bbox_to_anchor=(0.6, 0.27))
-    fig.savefig(AQUI / "fig_versiones_kitti.png", bbox_inches="tight", pad_inches=0.03)
-    print("ok", AQUI / "resultados_versiones_kitti.md")
+    fig.savefig(AQUI / f"fig_versiones_kitti{SUFIJO}.png", bbox_inches="tight", pad_inches=0.03)
+    print("ok", AQUI / f"resultados_versiones_kitti{SUFIJO}.md")

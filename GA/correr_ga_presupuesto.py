@@ -33,6 +33,7 @@ from deap import tools
 
 import optimize_ga as og
 from VO import DEFAULT_VO_PARAMS
+import evaluator as ev
 from evaluator import KITTIDatasetCache, evaluate_vo_params
 
 AQUI = Path(__file__).resolve().parent
@@ -163,11 +164,17 @@ def main():
     ap.add_argument('--min-gens', type=int, default=MIN_GENERACIONES,
                     help='generaciones minimas antes de recortar frames')
     ap.add_argument('--amplio', action='store_true', help='usar GENE_SPECS_AMPLIO')
+    ap.add_argument('--aptitud', choices=sorted(ev.APTITUDES), default='estandar',
+                    help='variante de la funcion de aptitud (ver evaluator.APTITUDES)')
+    ap.add_argument('--sin-sembrar-previos', action='store_true',
+                    help='no sembrar la poblacion con resultados anteriores (corridas independientes)')
+    ap.add_argument('--etiqueta', default='', help='se agrega al nombre de la carpeta de resultados')
     ap.add_argument('--todo-el-equipo', action='store_true',
                     help='un worker por hilo logico (sin dejar hilos libres)')
     a = ap.parse_args()
     if a.amplio:
         og.GENE_SPECS[:] = GENE_SPECS_AMPLIO
+    ev.APTITUD.clear(); ev.APTITUD.update(ev.APTITUDES[a.aptitud])   # antes del fork: los workers la heredan
 
     t_inicio = time.perf_counter()
     limite_s = a.minutos * 60.0
@@ -230,18 +237,18 @@ def main():
     # ---------------- 4. AG ----------------
     random.seed(a.seed)
     np.random.seed(a.seed)
-    out = AQUI / f'resultados_{datetime.now():%Y%m%d_%H%M%S}'
+    out = AQUI / (f'resultados_{datetime.now():%Y%m%d_%H%M%S}' + (f'_{a.etiqueta}' if a.etiqueta else ''))
     out.mkdir()
 
     toolbox = og.build_toolbox()
     pop = toolbox.population(n=plan['pop'])
     sembrados = [('linea base (DEFAULT_VO_PARAMS)', og.encode_default_params())]
     previo = AQUI / 'best_vo_params.json'
-    if previo.exists():
+    if previo.exists() and not a.sin_sembrar_previos:
         sembrados.append(('mejor previo (best_vo_params.json del repo)',
                           encode_params(json.load(open(previo))['best_params'])))
     anteriores = sorted(AQUI.glob('resultados_*/best_vo_params.json'))
-    if anteriores:
+    if anteriores and not a.sin_sembrar_previos:
         sembrados.append((f'mejor de la corrida anterior ({anteriores[-1].parent.name})',
                           encode_params(json.load(open(anteriores[-1]))['best_params'])))
     for k, (_, genes) in enumerate(sembrados):
@@ -344,7 +351,10 @@ def main():
     L.append(f'| **mejor de esta corrida** | **{fmt(mejor.fitness.values[0])}** | {fmt(m.get("ate_rmse"))} | '
              f'{fmt(m.get("rpe_trans_rmse"))} | {fmt(m.get("rpe_rot_rmse"))} | {fmt(m.get("coverage"), 3)} |')
     L += ['', 'Todas las filas se evaluaron en esta corrida, con los mismos frames y el mismo codigo, '
-              'asi que son comparables entre si. Fitness = (ATE + RPE_trasl + 0.1 * RPE_rot) / cobertura^2; menor es mejor.', '']
+              'asi que son comparables entre si. '
+              f'Aptitud "{a.aptitud}": Fitness = (ATE + RPE_trasl + {ev.APTITUD["w_rpe_rot"]:g} * RPE_rot) / cobertura^2, '
+              f'RPE sobre tramos de {ev.APTITUD["delta"]} frame(s); menor es mejor.', '',
+          f'- Semilla: {a.seed}. Poblacion sembrada con corridas previas: {"no" if a.sin_sembrar_previos else "si"}.', '']
     L += ['## Tiempo', '',
           f'- Limite pedido: {a.minutos:g} min. Tiempo real total: **{t_total/60:.1f} min** '
           f'(AG: {t_ag/60:.1f} min; el resto es medicion y carga).',

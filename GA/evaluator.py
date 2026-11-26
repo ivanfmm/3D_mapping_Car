@@ -116,8 +116,22 @@ class KITTIDatasetCache:
 #  2. Funcion de Evaluacion (Fitness) con evo: ATE + RPE + Cobertura
 # ==================================================================
 
+# ------------------------------------------------------------------
+# Variantes de la funcion de aptitud (correr_ga_presupuesto.py --aptitud)
+#   estandar: F = (ATE + RPE_t + 0.1 RPE_r) / cov^2, RPE entre frames consecutivos
+#   curvas:   F = (ATE + RPE_t + 1.0 RPE_r) / cov^2, RPE sobre tramos de 10 frames.
+#             Castiga mas los errores de giro: un error de rotacion en una curva
+#             se acumula a lo largo del tramo y pesa 10 veces mas que en estandar.
+# ------------------------------------------------------------------
+APTITUDES = {
+    "estandar": dict(w_ate=1.0, w_rpe_trans=1.0, w_rpe_rot=0.1, delta=1),
+    "curvas":   dict(w_ate=1.0, w_rpe_trans=1.0, w_rpe_rot=1.0, delta=10),
+}
+APTITUD = dict(APTITUDES["estandar"])   # la que usa evaluate_vo_params por defecto
+
+
 def evaluate_vo_params(params, dataset_cache,
-                       w_ate=1.0, w_rpe_trans=1.0, w_rpe_rot=0.1,
+                       w_ate=None, w_rpe_trans=None, w_rpe_rot=None,
                        min_coverage=0.50, penalty_value=1e6):
     """
     Ejecuta VisualOdometry con el diccionario `params` sobre `dataset_cache`
@@ -127,6 +141,10 @@ def evaluate_vo_params(params, dataset_cache,
         fitness (float): Valor a minimizar por DEAP.
         info (dict): Metricas desglosadas (ATE, RPE_trans, RPE_rot, cobertura).
     """
+    w_ate = APTITUD["w_ate"] if w_ate is None else w_ate
+    w_rpe_trans = APTITUD["w_rpe_trans"] if w_rpe_trans is None else w_rpe_trans
+    w_rpe_rot = APTITUD["w_rpe_rot"] if w_rpe_rot is None else w_rpe_rot
+    delta = float(APTITUD["delta"])
     vo = VisualOdometry(
         Q=dataset_cache.Q,
         K=dataset_cache.K,
@@ -190,14 +208,14 @@ def evaluate_vo_params(params, dataset_cache,
         # 5. Calcular RPE (Relative Pose Error frame a frame: Traslacion en m y Rotacion en deg)
         rpe_trans_metric = metrics.RPE(
             metrics.PoseRelation.translation_part,
-            delta=1.0, delta_unit=metrics.Unit.frames, all_pairs=False
+            delta=delta, delta_unit=metrics.Unit.frames, all_pairs=False
         )
         rpe_trans_metric.process_data((traj_gt_sync, traj_est_sync))
         rpe_trans_rmse = float(rpe_trans_metric.get_statistic(metrics.StatisticsType.rmse))
 
         rpe_rot_metric = metrics.RPE(
             metrics.PoseRelation.rotation_angle_deg,
-            delta=1.0, delta_unit=metrics.Unit.frames, all_pairs=False
+            delta=delta, delta_unit=metrics.Unit.frames, all_pairs=False
         )
         rpe_rot_metric.process_data((traj_gt_sync, traj_est_sync))
         rpe_rot_rmse = float(rpe_rot_metric.get_statistic(metrics.StatisticsType.rmse))
