@@ -220,3 +220,56 @@ PI_IP=10.42.0.146 python client_2.py                 # config. de Chris (default
 VO_PERFIL=ag PI_IP=10.42.0.146 python client_2.py    # mejor AG (semilla 4)
 ```
 
+> **Aclaración sobre la selección:** la semilla 4 se eligió por su ATE en la 09, así que su −36 % en
+> la 09 no es una prueba independiente (se usó la misma secuencia para elegir y para medir). Con el
+> protocolo estricto (elegir con la 06 y probar en la 09) gana la semilla 3 (ATE 8.42 m en la 06),
+> que en la 09 da 12.20 m (−35 % contra Chris). La conclusión en KITTI no cambia, pero el número
+> independiente es el de la semilla 3.
+
+---
+
+## 5. Diagnóstico: por qué sobreajusta el AG del 24-nov
+
+Scripts: `analisis/diagnostico_overfitting.py` (frame por frame) y `analisis/ablacion_overfitting.py`
+(un parámetro a la vez). Resultados en `analisis/diagnostico_overfitting.md`, `ablacion_overfitting.md`
+y `fig_diagnostico_overfitting.png`.
+
+### Frame por frame (KITTI 07 y 06)
+
+| | Chris 07 | AG 07 | Chris 06 | AG 06 |
+|---|---|---|---|---|
+| Esquinas ORB por frame (mediana) | 1000 | 2191 | 1000 | 2141 |
+| Inliers de PnP (mediana) | 331 | 254 | 215 | 88 |
+| Frames fallidos | 0 | 0 | 0 | 40 |
+| Error por paso, mediana (m) | 0.021 | 0.023 | 0.058 | 0.048 |
+| Error por paso, percentil 99 (m) | 0.102 | 0.086 | 0.300 | 0.192 |
+
+- Cuando sí estima, el AG **no** es peor: en la 06 su error por paso es incluso menor que el de Chris.
+- El problema son **40 frames fallidos en 7 rachas de 5 a 10 frames** (frames 428–775), en tramos
+  rectos y rápidos (1.42 m por frame contra 1.20 en el resto, sin giro). En esos frames el AG detecta
+  ~2175 esquinas, pero **ningún punto llega a PnP**: no alcanza el mínimo de 19 emparejamientos con
+  profundidad. Chris tiene 136 inliers en esos mismos frames.
+- Dentro de esas rachas hay **54.1 m de movimiento real** que el AG no registra (cada 5 fallos seguidos
+  la odometría reinicia la referencia y pierde el movimiento del hueco). Eso explica su ATE más alto.
+- No es la iluminación ni la textura: la 06 tiene brillo parecido a la 07 (92 contra 93) y los frames
+  problemáticos tienen incluso más textura que el resto (560 contra 490).
+
+### Ablación (un parámetro del AG a la vez al valor de Chris)
+
+| Variante | ATE 07 (m) | ATE 06 (m) | Frames sin pose en 06 |
+|---|---|---|---|
+| AG 24-nov sin cambios | 1.464 | 16.408 | 32 |
+| `min_pnp_inliers` 19 → 12 | **1.464** | **7.399** | **0** |
+| `disp_min` 8.25 → 2.0 | 1.949 | 10.208 | 0 |
+| `lowe_ratio` 0.51 → 0.75 | 2.374 | 8.701 | 0 |
+| `orb_fastThreshold` 36 → 10 | 1.836 | 30.001 | 48 |
+| Config. de Chris | 4.117 | 13.155 | 0 |
+
+**Causa:** el mínimo de 19 inliers. Bajarlo a 12 no cambia nada en la 07 (1.464 m, idéntico) y en la
+06 elimina todos los fallos y baja el ATE de 16.4 a 7.4 m. En la 07 nunca hubo un frame con menos de
+19 puntos válidos, así que la aptitud no tenía forma de "ver" ese gen y el AG lo dejó en un valor que
+solo es inofensivo en esa ruta. Los filtros estrictos (`disp_min` alto y Lowe bajo) sí mejoran la 07,
+pero dejan menos puntos por frame, y en los tramos rectos y rápidos de la 06 (donde casi todo lo
+emparejado está lejos) quedan por debajo de 19. Esto es sobreajuste en sentido literal: el AG ajustó
+los parámetros a las condiciones de la 07 y dejó sin restricción los que esa ruta nunca puso a prueba.
+
