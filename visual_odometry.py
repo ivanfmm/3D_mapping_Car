@@ -50,32 +50,27 @@ JUMP_MAX_ROT    = 30.0    # grados - maxima rotacion aceptable por frame
 MAX_FALLOS      = 5       # frames fallidos seguidos (salto, PnP, matches...) antes de reiniciar la referencia
 
 # ------------------------------------------------------------------
-# Hiperparametros del mejor AG por generalizacion: semilla 4 de la noche del
-# 25-nov-2026 (GA/resultados_20261125_235406_semilla4/, entrenado con KITTI 07).
-# En secuencias que el AG no vio: KITTI 06 ATE 8.55 m y KITTI 09 12.04 m, contra
-# 13.16 y 18.78 m de la configuracion de Chris (-35 %). Ver analisis/resultados_semillas.md.
-# Son el perfil "ag"; el carrito usa por defecto "iniciales" (ver PERFILES abajo)
-# porque en las sesiones reales del carrito la config. de Chris sigue siendo mejor.
-# Entre parentesis, el valor de la configuracion de Chris (iniciales).
+# Hiperparametros de la odometria: configuracion de Chris (commits 4df190c/8389587,
+# oct-2026), la que mejor funciona en el carrito real. El algoritmo genetico (GA/)
+# encontro otros valores que mejoran KITTI 07 pero sobreajustan y en el carrito
+# rinden peor (ver analisis/BITACORA_PRUEBAS.md); quedan como perfiles opcionales
+# "ag" y "ag_24nov" (ver PERFILES abajo).
 # ------------------------------------------------------------------
 # ORB
-ORB_NFEATURES      = 3032    # (1000)
-ORB_SCALE_FACTOR   = 1.6426  # (1.2)
-ORB_NLEVELS        = 11      # (6)
-ORB_PATCH_SIZE     = 58      # (19) tambien es el edgeThreshold
-ORB_FAST_THRESHOLD = 36      # (10) mas alto = menos esquinas; vigilar en zonas de poca textura
+ORB_NFEATURES      = 1000
+ORB_SCALE_FACTOR   = 1.2
+ORB_NLEVELS        = 6
+ORB_PATCH_SIZE     = 19      # tambien es el edgeThreshold
+ORB_FAST_THRESHOLD = 10      # contraste minimo de una esquina; bajo = funciona en zonas oscuras
 
 # Parametros de matching y PnP
-LOWE_RATIO      = 0.5053  # (0.75) ratio test de Lowe para filtrar matches ORB
-PNP_ITERATIONS  = 80      # (200)  iteraciones RANSAC de solvePnPRansac
-PNP_REPROJ_ERR  = 3.3399  # (2.0)  error de reproyeccion en pixeles
-MIN_PNP_MATCHES = 10      # (12)   matches minimos tras ratio test para intentar PnP
-MIN_PNP_INLIERS = 10      # (12)   inliers minimos para aceptar resultado de PnP
+LOWE_RATIO      = 0.75    # ratio test de Lowe para filtrar matches ORB
+PNP_ITERATIONS  = 200     # iteraciones RANSAC de solvePnPRansac
+PNP_REPROJ_ERR  = 2.0     # error de reproyeccion en pixeles
+MIN_PNP_MATCHES = 12      # matches minimos tras ratio test para intentar PnP
+MIN_PNP_INLIERS = 12      # inliers minimos para aceptar resultado de PnP
 # Disparidad minima para confiar en la profundidad de un keypoint.
-# Con la camara del carrito (918.9 px de focal, 59.5 mm de base) 4.34 px son ~12.6 m.
-VO_DISP_MIN     = 4.3409  # (2.0)
-# NO se aplico floor_ransac_mm = 146.4 del AG: depende de la escala de la escena
-# (KITTI: camara a 1.65 m del piso; carrito: unos centimetros). Se queda en 10 mm.
+VO_DISP_MIN     = 2.0
 # Los puntos lejanos tienen mucho error de profundidad (crece con Z^2: a 3 m ya son
 # ~17 cm por pixel de disparidad). Se dejan fuera del PnP si sobran puntos cercanos.
 PNP_Z_MAX       = 5000.0  # mm
@@ -111,7 +106,7 @@ USE_ICP       = False
 # El carro solo puede avanzar, moverse de lado y girar (3 grados de libertad).
 # Subir/bajar, cabecear y alabear se fuerzan a cero en cada paso.
 USE_PLANAR        = True
-FLOOR_BAND        = 0.3087  # (0.35) valor del AG: franja de abajo de la imagen donde se busca el piso
+FLOOR_BAND        = 0.35    # franja de abajo de la imagen donde se busca el piso
 FLOOR_Z_MAX       = 2000.0  # mm - solo piso cercano (mas preciso)
 FLOOR_RANSAC_MM   = 10.0    # distancia maxima al plano para ser inlier
 FLOOR_MIN_RATIO   = 0.4     # fraccion minima de inliers para aceptar el plano
@@ -127,10 +122,10 @@ ICP_DISP_MIN  = 2.0     # disparidad minima para incluir punto en ICP
 
 # ------------------------------------------------------------------
 # Perfiles de parametros: se elige con la variable de entorno VO_PERFIL
-#   VO_PERFIL=iniciales  (default) configuracion de Chris, la del carrito ANTES del AG
-#                        (commits 4df190c/8389587 de oct-2026, iguales hasta b049107).
-#                        Es la que mejor funciona en las sesiones reales del carrito.
-#   VO_PERFIL=ag         constantes de arriba = mejor AG por generalizacion (semilla 4)
+#   VO_PERFIL=iniciales  (default) constantes de arriba = configuracion de Chris,
+#                        la que mejor funciona en las sesiones reales del carrito.
+#   VO_PERFIL=ag         mejor AG por generalizacion (semilla 4 del 25-nov; -35 % en
+#                        KITTI 06/09, pero peor que la de Chris en el carrito)
 #   VO_PERFIL=ag_24nov   AG unificado del 24-nov (sobreajustado a KITTI 07; solo para comparar)
 # Ejemplo:  VO_PERFIL=ag python client_2.py
 # Sirve para grabar con uno u otro y compararlos (analisis/comparar_sesion.py).
@@ -151,7 +146,15 @@ PERFIL_AG_24NOV = {
     "min_pnp_matches": 19, "min_pnp_inliers": 19,
     "floor_band": 0.2289,
 }   # GA/resultados_20261124_213232/
-PERFILES = {"iniciales": PERFIL_INICIALES, "ag": {}, "ag_24nov": PERFIL_AG_24NOV}
+PERFIL_AG = {
+    "orb_nfeatures": 3032, "orb_scaleFactor": 1.6426, "orb_nlevels": 11,
+    "orb_edgeThreshold": 58, "orb_patchSize": 58, "orb_fastThreshold": 36,
+    "lowe_ratio": 0.5053, "disp_min": 4.3409,
+    "pnp_iterations": 80, "pnp_reproj_err": 3.3399,
+    "min_pnp_matches": 10, "min_pnp_inliers": 10,
+    "floor_band": 0.3087,
+}   # GA/resultados_20261125_235406_semilla4/ (floor_ransac_mm no se transfiere: depende de la escala)
+PERFILES = {"iniciales": {}, "ag": PERFIL_AG, "ag_24nov": PERFIL_AG_24NOV}
 PERFIL_POR_DEFECTO = "iniciales"
 
 

@@ -28,6 +28,18 @@ Descarga `raftstereo-middlebury.pth` en `RAFT-Stereo/models/`. Si RAFT-Stereo es
 otra carpeta, define la variable de entorno `RAFT_DIR`. `reprocesar.py` y `ver_nube.py`
 no necesitan torch ni RAFT-Stereo.
 
+## Parámetros de la odometría
+
+`visual_odometry.py` usa por defecto la configuración que mejor funciona en el carrito
+(la de octubre de 2026). Los parámetros que encontró el algoritmo genético mejoran KITTI 07,
+pero sobreajustan y en el carrito rinden peor; quedan como perfiles opcionales para comparar
+(detalles en `GA/README.md` y `analisis/BITACORA_PRUEBAS.md`):
+
+```bash
+PI_IP=10.42.0.146 python client_2.py                # configuración del carrito (default)
+VO_PERFIL=ag PI_IP=10.42.0.146 python client_2.py   # mejor resultado del AG
+```
+
 ## Uso
 
 En la Raspberry Pi (conectada al hotspot de la PC):
